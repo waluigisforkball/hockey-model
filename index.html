@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Hockey Model</title>
+<style>
+:root{
+  --bg:#0b0d10; --card:#15181d; --card2:#1c2027; --line:#262b33;
+  --text:#f2f4f7; --muted:#9aa3ad; --dim:#6b737d;
+  --accent:#5ac8fa; --accent-soft:rgba(90,200,250,.14);
+  --good:#30d158; --bad:#ff453a; --warn:#ffd60a;
+  --r:12px; --r2:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:40px}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:10;background:rgba(11,13,16,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:0 auto;padding:14px 18px 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.brand{font-weight:700;font-size:20px;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand .dot{width:12px;height:12px;border-radius:50%;background:var(--accent)}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:15px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#04121a;border-color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.tabs{max-width:1100px;margin:0 auto;padding:0 18px 10px;display:flex;gap:6px}
+.tab{background:none;border:none;padding:8px 14px;border-radius:999px;font-weight:600;color:var(--muted);font-size:16px}
+.tab.on{background:var(--accent-soft);color:var(--accent)}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.muted{color:var(--muted)} .dim{color:var(--dim)} .small{font-size:15px}
+.h1{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:0}
+.h2{font-size:19px;font-weight:700;margin:22px 0 10px}
+.info{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--accent);font-weight:700;font-size:14px;padding:0;line-height:24px}
+.banner{border-radius:var(--r);padding:12px 14px;margin-bottom:14px;font-size:15px}
+.banner.bad{background:rgba(255,69,58,.12);border:1px solid rgba(255,69,58,.4)}
+.banner.warn{background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.35)}
+.banner.note{background:var(--accent-soft);border:1px solid rgba(90,200,250,.35)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
+.card.click{cursor:pointer;transition:border-color .15s}
+.card.click:hover{border-color:var(--accent)}
+.teamrow{display:flex;align-items:center;gap:10px;margin:4px 0}
+.logo{width:34px;height:34px;object-fit:contain;flex:none}
+.fallback{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--card2);font-size:12px;font-weight:700;flex:none}
+.tname{font-weight:700;font-size:18px}
+.proj{margin-left:auto;font-size:18px;font-weight:700}
+.wpbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--card2);margin:12px 0 6px}
+.wpbar span:first-child{background:var(--accent)} .wpbar span:last-child{background:#3a414b}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:14px;padding:4px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.chip.edge{border-color:rgba(48,209,88,.5);color:var(--good);font-weight:600}
+.chip.warn{border-color:rgba(255,214,10,.45);color:var(--warn)}
+.chip.bad{border-color:rgba(255,69,58,.5);color:var(--bad)}
+.chip.acc{border-color:rgba(90,200,250,.5);color:var(--accent)}
+.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}
+.tile{border-radius:8px;padding:5px 2px;text-align:center;font-size:13px;font-weight:700}
+.tile small{display:block;font-weight:500;font-size:11px;opacity:.8}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{color:var(--muted);font-weight:600;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:14px}
+td{padding:9px 6px;border-bottom:1px solid var(--line)}
+td.r,th.r{text-align:right}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:30px 12px}
+.sheet{background:var(--bg);border:1px solid var(--line);border-radius:20px;max-width:860px;width:100%;padding:20px}
+.sheet.small{max-width:440px}
+.x{margin-left:auto}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.why ul{margin:6px 0 0;padding-left:18px} .why li{margin:4px 0;font-size:15px}
+select{font:inherit;font-size:15px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.heat td{text-align:center;padding:6px 4px}
+.heat td:first-child{text-align:left}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:130px}
+.stat b{display:block;font-size:22px}
+footer{max-width:1100px;margin:30px auto 0;padding:0 18px;color:var(--dim);font-size:13px}
+@media (max-width:640px){.why{grid-template-columns:1fr}.brand{font-size:18px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><span class="dot"></span>Hockey Model</div>
+    <button class="btn" id="pullLines">Pull lines</button>
+    <button class="btn" id="pullProps">Pull props</button>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-tab="slate">Slate</button>
+    <button class="tab" data-tab="ratings">Team Ratings</button>
+    <button class="tab" data-tab="record">Record</button>
+  </div>
+</header>
+<main id="main"><p class="muted">Loading…</p></main>
+<footer>Shot and expected-goals data from <a href="https://moneypuck.com" style="color:var(--muted)">MoneyPuck.com</a>. Schedules and results from the NHL. For entertainment; not betting advice.</footer>
+<div id="modalRoot"></div>
+<div id="sheetRoot"></div>
+
+<script>
+"use strict";
+// ============================================================= config
+const CFG = {
+  WORKER: "https://nhl-data.billywitchdoctordfs.workers.dev",
+  DATA: "./data/",
+};
+
+// Model constants -- human decisions, not fitted to a backtest.
+const M = {
+  K_TEAM_GP: 20,        // team chance rates: half-trust at ~20 games
+  K_GOALIE_SHOTS: 3000, // save skill stabilizes slowly (~3000 shots on goal)
+  HOME: 1.035, AWAY: 0.965, // home-ice bump to scoring
+  OT_SHRINK: 0.5,       // 3-on-3 OT + shootout: strength matters half as much
+  ENG: 0.25,            // share of 1-goal regulation wins that become 2-goal wins via empty net
+  TIE_BOOST: 1.4,       // plain Poisson undercounts regulation ties; this matches the NHL's ~22% OT rate
+  MKT_MAX: 0.6,         // model weight never exceeds 60% (market floor 40%)
+  K_MKT_GP: 20,
+  EV_MIN: 0.03,         // board threshold
+  Q_LO: 0.10, Q_HI: 0.90, // quarantine
+  GAP: 0.10,            // model-vs-market gap warning
+  K_SOG: 200, K_PTS: 600, K_G: 1000, // prop shrinkage, minutes
+  MIN_GP: 10, MIN_TOI: 10,
+  ONE_SIDED_VIG: 1.06,  // rough vig removal when only one side is posted
+};
+
+const TEAMS = {
+  ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CGY:"Calgary Flames",CAR:"Carolina Hurricanes",
+  CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",CBJ:"Columbus Blue Jackets",DAL:"Dallas Stars",DET:"Detroit Red Wings",
+  EDM:"Edmonton Oilers",FLA:"Florida Panthers",LAK:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",
+  NSH:"Nashville Predators",NJD:"New Jersey Devils",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",
+  PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SJS:"San Jose Sharks",SEA:"Seattle Kraken",STL:"St Louis Blues",
+  TBL:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",
+  WSH:"Washington Capitals",WPG:"Winnipeg Jets",
+};
+const norm = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[.'’]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const NAME_TO_ABBR = (() => {
+  const m = {};
+  for (const [a,n] of Object.entries(TEAMS)) { m[norm(n)] = a; m[norm(n).split(" ").pop()] = a; }
+  m[norm("Utah Hockey Club")] = "UTA"; m["club"] = "UTA"; m[norm("St. Louis Blues")] = "STL";
+  return m;
+})();
+const abbrOf = name => NAME_TO_ABBR[norm(name)] || NAME_TO_ABBR[norm(name).split(" ").pop()] || null;
+
+// ============================================================= math
+const imp = a => a > 0 ? 100/(a+100) : -a/(-a+100);
+const dec = a => a > 0 ? 1 + a/100 : 1 + 100/(-a);
+const fmtOdds = a => a == null ? "–" : (a > 0 ? "+" + a : String(a));
+const pct = p => (p*100).toFixed(0) + "%";
+function pois(l, n) {
+  const out = []; let p = Math.exp(-l);
+  for (let k = 0; k <= n; k++) { out.push(p); p = p * l / (k+1); }
+  return out;
+}
+const poisCdf = (l, k) => { let s = 0, p = Math.exp(-l); for (let i = 0; i <= k; i++) { s += p; p = p*l/(i+1); } return s; };
+const shrink = (val, prior, n, k) => (n*val + k*prior) / (n + k);
+
+// Final-score distribution with OT/shootout and empty-net adjustment.
+function outcomes(lh, la) {
+  const N = 12, ph = pois(lh, N), pa = pois(la, N), out = [];
+  const pot = 0.5 + (lh/(lh+la) - 0.5) * M.OT_SHRINK;
+  let tot = 0;
+  for (let h = 0; h <= N; h++) for (let a = 0; a <= N; a++) {
+    const p = ph[h]*pa[a]*(h === a ? M.TIE_BOOST : 1); tot += p;
+    if (h === a) { out.push([h+1,a,p*pot,1]); out.push([h,a+1,p*(1-pot),1]); }
+    else if (h - a === 1) { out.push([h,a,p*(1-M.ENG),0]); out.push([h+1,a,p*M.ENG,0]); }
+    else if (a - h === 1) { out.push([h,a,p*(1-M.ENG),0]); out.push([h,a+1,p*M.ENG,0]); }
+    else out.push([h,a,p,0]);
+  }
+  for (const o of out) o[2] /= tot;
+  return out;
+}
+const sumIf = (outs, fn) => outs.reduce((s,o) => s + (fn(o[0],o[1],o[3]) ? o[2] : 0), 0);
+// Probability a side wins its bet; pushes removed from the denominator.
+function probCover(outs, side, pt) {
+  const m = (h,a) => side === "home" ? h - a + pt : a - h + pt;
+  const w = sumIf(outs, (h,a) => m(h,a) > 0), push = sumIf(outs, (h,a) => m(h,a) === 0);
+  return w / (1 - push);
+}
+function probTotal(outs, ou, pt) {
+  const w = sumIf(outs, (h,a) => ou === "Over" ? h+a > pt : h+a < pt), push = sumIf(outs, (h,a) => h+a === pt);
+  return w / (1 - push);
+}
+
+// ============================================================= league prep
+function prepLeague(d) {
+  let min=0,xgf=0,sogf=0,gf=0,gp=0;
+  const T = d.teams;
+  for (const t of Object.values(T)) { const a=t.all; if(!a) continue; min+=a.min; xgf+=a.xgf; sogf+=a.sogf; gf+=a.gf; gp+=a.gp; }
+  const lg = { xg60: xgf/min*60, sog60: sogf/min*60, gpg: gf/gp };
+  const R = {};
+  const per60 = (s,k) => s && s.min > 0 ? s[k]/s.min*60 : null;
+  // team goaltending: current-season GSAx per shot across the team's goalies
+  const gTeam = {};
+  for (const g of Object.values(d.goalies)) { if(!g.team) continue; const x = gTeam[g.team] ||= {gsax:0,shots:0}; x.gsax += g.cur_gsax; x.shots += g.cur_shots; }
+  for (const [ab,t] of Object.entries(T)) {
+    const a = t.all; if (!a) continue;
+    const n = a.gp, k = M.K_TEAM_GP;
+    R[ab] = {
+      gp: n,
+      att: shrink(per60(a,"xgf"), lg.xg60, n, k),
+      def: shrink(per60(a,"xga"), lg.xg60, n, k),
+      sogf: shrink(per60(a,"sogf"), lg.sog60, n, k),
+      soga: shrink(per60(a,"soga"), lg.sog60, n, k),
+      cat: {
+        es_off: per60(t["5on5"],"xgf"), es_def: per60(t["5on5"],"xga"),
+        pp: per60(t["5on4"],"xgf"), pk: per60(t["4on5"],"xga"),
+        goalie: gTeam[ab] && gTeam[ab].shots ? gTeam[ab].gsax / gTeam[ab].shots * 100 : 0,
+      },
+    };
+  }
+  // ranks: 1 = best
+  const cats = { es_off: -1, es_def: 1, pp: -1, pk: 1, goalie: -1 };
+  for (const [c,dir] of Object.entries(cats)) {
+    const list = Object.keys(R).filter(a => R[a].cat[c] != null).sort((x,y) => dir*(R[x].cat[c]-R[y].cat[c]));
+    list.forEach((a,i) => (R[a].rank ||= {})[c] = i+1);
+  }
+  for (const a of Object.keys(R)) R[a].overall = Object.values(R[a].rank||{}).reduce((s,v)=>s+v,0);
+  return { lg, R };
+}
+
+// ============================================================= goalies
+function goalieOverride(gameId, team) { try { return localStorage.getItem(`gOv:${gameId}:${team}`); } catch { return null; } }
+function setGoalieOverride(gameId, team, id) { try { id ? localStorage.setItem(`gOv:${gameId}:${team}`, id) : localStorage.removeItem(`gOv:${gameId}:${team}`); } catch {} }
+
+function pickGoalie(d, team, gameDate, gameId) {
+  const G = d.goalies;
+  const perShot = id => { const g = G[id]; return g ? g.gsax / (g.shots + M.K_GOALIE_SHOTS) : 0; };
+  const ov = gameId != null ? goalieOverride(gameId, team) : null;
+  if (ov && G[ov]) return { id: ov, name: G[ov].name, conf: "set by you", perShot: perShot(ov), reason: "You picked this goalie." };
+  const starts = (d.starters[team] || []);
+  if (!starts.length) return { id: null, name: "Unknown", conf: "unknown", perShot: 0, reason: "No recent starts found — treated as an average goalie." };
+  const count = {};
+  starts.forEach((s,i) => { const c = count[s.id] ||= { n:0, last:-1, name:s.name }; c.n++; c.last = i; });
+  const ranked = Object.entries(count).sort((a,b) => b[1].n - a[1].n || b[1].last - a[1].last);
+  const [pid, pc] = ranked[0];
+  const last = starts[starts.length-1];
+  const yday = new Date(new Date(gameDate + "T12:00:00Z").getTime() - 86400000).toISOString().slice(0,10);
+  const b2b = last.date === yday;
+  let id = pid, name = pc.name, conf = pc.n/starts.length >= 0.6 ? "likely" : "coin flip";
+  let reason = `Started ${pc.n} of the last ${starts.length}.`;
+  if (b2b && last.id === pid && ranked[1]) {
+    id = ranked[1][0]; name = ranked[1][1].name; conf = "coin flip";
+    reason = `${G[pid] ? G[pid].name : pc.name} played last night, so the backup usually starts the second game of a back-to-back.`;
+  } else if (b2b) reason += " Team played last night.";
+  return { id, name: G[id] ? G[id].name : name, conf, perShot: perShot(id), reason, b2b };
+}
+
+// ============================================================= game model
+function modelGame(d, L, g) {
+  const { lg, R } = L, th = R[g.home], ta = R[g.away];
+  if (!th || !ta) return null;
+  const gh = pickGoalie(d, g.home, g.date, g.id), ga = pickGoalie(d, g.away, g.date, g.id);
+  const shotsOnAway = th.sogf * (ta.soga/lg.sog60);  // shots home team should put on the away goalie
+  const shotsOnHome = ta.sogf * (th.soga/lg.sog60);
+  const baseH = th.att * (ta.def/lg.xg60) * M.HOME;
+  const baseA = ta.att * (th.def/lg.xg60) * M.AWAY;
+  const lamH = Math.max(0.8, baseH - ga.perShot*shotsOnAway);
+  const lamA = Math.max(0.8, baseA - gh.perShot*shotsOnHome);
+  const outs = outcomes(lamH, lamA);
+  return {
+    lamH, lamA, baseH, baseA, gh, ga, outs,
+    pHome: sumIf(outs,(h,a)=>h>a), pAway: sumIf(outs,(h,a)=>a>h),
+    pOT: sumIf(outs,(h,a,ot)=>ot===1),
+    gp: (th.gp+ta.gp)/2,
+  };
+}
+
+// ============================================================= markets
+const book = (ev, key) => (ev && ev.bookmakers || []).find(b => b.key === key);
+const mkt = (b, key) => b && b.markets.find(m => m.key === key);
+function bestOther(ev, mkey, test) {
+  let best = null;
+  for (const b of (ev.bookmakers||[])) {
+    if (b.key === "draftkings") continue;
+    const m = mkt(b, mkey); if (!m) continue;
+    for (const o of m.outcomes) if (test(o) && (best == null || dec(o.price) > dec(best.price))) best = { price:o.price, book:b.title };
+  }
+  return best;
+}
+function blendW(gp) { return Math.min(M.MKT_MAX, gp/(gp+M.K_MKT_GP)); }
+
+function gameEdges(g) {
+  const ev = g.event, mo = g.model;
+  if (!ev || !mo) return [];
+  const dk = book(ev, "draftkings"); if (!dk) return [];
+  const w = blendW(mo.gp), out = [];
+  const sideOf = name => abbrOf(name) === g.home ? "home" : abbrOf(name) === g.away ? "away" : null;
+  const push = (o, other, market, modelP, label, side) => {
+    const [mp] = devig(o, other);
+    const final = w*modelP + (1-w)*mp;
+    const best = bestOther(ev, market, x => x.name === o.name && (o.point == null || Number(x.point) === Number(o.point)));
+    out.push({
+      scope:"lines", market, label, side, selection:o.name, point: o.point ?? null, price:o.price,
+      modelP, mktP: mp, finalP: final, ev: final*dec(o.price) - 1,
+      quarantine: modelP < M.Q_LO || modelP > M.Q_HI, gap: Math.abs(modelP - mp) > M.GAP,
+      best: best && dec(best.price) > dec(o.price) ? best : null,
+    });
+  };
+  const h2h = mkt(dk,"h2h");
+  if (h2h && h2h.outcomes.length === 2) {
+    const [o1,o2] = h2h.outcomes;
+    for (const [o,x] of [[o1,o2],[o2,o1]]) {
+      const s = sideOf(o.name); if (!s) continue;
+      push(o, x, "h2h", s==="home" ? mo.pHome : mo.pAway, `${g[s]} ML`, s);
+    }
+  }
+  const sp = mkt(dk,"spreads");
+  if (sp && sp.outcomes.length === 2) {
+    const [o1,o2] = sp.outcomes;
+    for (const [o,x] of [[o1,o2],[o2,o1]]) {
+      const s = sideOf(o.name); if (!s) continue;
+      push(o, x, "spreads", probCover(mo.outs, s, Number(o.point)), `${g[s]} ${o.point > 0 ? "+" : ""}${o.point}`, s);
+    }
+  }
+  const to = mkt(dk,"totals");
+  if (to && to.outcomes.length === 2) {
+    const [o1,o2] = to.outcomes;
+    for (const [o,x] of [[o1,o2],[o2,o1]]) push(o, x, "totals", probTotal(mo.outs, o.name, Number(o.point)), `${o.name} ${o.point}`, null);
+  }
+  return out;
+}
+function devig(o, other) {
+  if (!other) return [imp(o.price)/M.ONE_SIDED_VIG];
+  const a = imp(o.price), b = imp(other.price);
+  return [a/(a+b), b/(a+b)];
+}
+
+// ---------------------------------------------------------------- props
+const PROP_LABEL = { player_shots_on_goal:"Shots on goal", player_points:"Points", player_goal_scorer_anytime:"Anytime goal" };
+function playerIndex(d, g) {
+  const idx = {};
+  for (const p of Object.values(d.skaters)) if (p.team === g.home || p.team === g.away) idx[norm(p.name)] = p;
+  return idx;
+}
+function playerLambda(d, L, g, p, market) {
+  const mean = d.meta.pos_means[p.grp] || d.meta.pos_means.F;
+  const isHome = p.team === g.home, opp = isHome ? g.away : g.home;
+  const teamLam = isHome ? g.model.lamH : g.model.lamA;
+  let rate, adj;
+  if (market === "player_shots_on_goal") { rate = (p.sog + mean.sog60/60*M.K_SOG)/(p.min + M.K_SOG); adj = L.R[opp].soga/L.lg.sog60; }
+  else if (market === "player_points") { rate = (p.pts + mean.pts60/60*M.K_PTS)/(p.min + M.K_PTS); adj = teamLam/L.lg.gpg; }
+  else { rate = (p.g + mean.g60/60*M.K_G)/(p.min + M.K_G); adj = teamLam/L.lg.gpg; }
+  return rate * p.toi * adj;
+}
+function propEdges(d, L, g) {
+  const ev = g.event && S.odds.props[g.event.id];
+  const res = { list: [], unmatched: new Set(), lowVol: 0, pulled: !!ev };
+  if (!ev || !g.model) return res;
+  const idx = playerIndex(d, g);
+  const groups = {};
+  for (const b of ev.bookmakers || []) for (const m of b.markets) {
+    if (!PROP_LABEL[m.key]) continue;
+    for (const o of m.outcomes) {
+      const k = [m.key, o.description, o.name, o.point ?? ""].join("|");
+      const gr = groups[k] ||= { market:m.key, player:o.description, name:o.name, point:o.point ?? null, dk:null, best:null, dkOther:null };
+      if (b.key === "draftkings") gr.dk = o.price;
+      if (!gr.best || dec(o.price) > dec(gr.best.price)) gr.best = { price:o.price, book:b.title };
+    }
+  }
+  // attach DK opposite side for devig
+  for (const gr of Object.values(groups)) {
+    const oppName = gr.name === "Over" ? "Under" : gr.name === "Under" ? "Over" : null;
+    if (oppName) { const o = groups[[gr.market, gr.player, oppName, gr.point ?? ""].join("|")]; gr.dkOther = o && o.dk != null ? o.dk : null; }
+  }
+  for (const gr of Object.values(groups)) {
+    if (gr.name === "No") continue;
+    const p = idx[norm(gr.player)];
+    if (!p) { res.unmatched.add(gr.player); continue; }
+    if (p.gp < M.MIN_GP || p.toi < M.MIN_TOI) { res.lowVol++; continue; }
+    const lam = playerLambda(d, L, g, p, gr.market);
+    let modelP;
+    if (gr.name === "Yes") modelP = 1 - Math.exp(-lam);
+    else {
+      const line = Number(gr.point), fl = Math.floor(line);
+      const pushP = Number.isInteger(line) ? Math.exp(-lam)*Math.pow(lam,line)/fact(line) : 0;
+      const under = Number.isInteger(line) ? poisCdf(lam, line-1) : poisCdf(lam, fl);
+      modelP = gr.name === "Over" ? (1 - under - pushP)/(1-pushP) : under/(1-pushP);
+    }
+    const notDK = gr.dk == null;
+    const price = notDK ? gr.best.price : gr.dk;
+    const mp = notDK ? imp(price)/M.ONE_SIDED_VIG : devig({price}, gr.dkOther != null ? {price:gr.dkOther} : null)[0];
+    const w = blendW(p.gp);
+    const final = w*modelP + (1-w)*mp;
+    res.list.push({
+      scope:"props", market:gr.market, player:gr.player, playerId:p.id, team:p.team, selection:gr.name, point:gr.point,
+      label: `${gr.player} ${gr.name === "Yes" ? "to score" : gr.name + " " + gr.point} ${gr.name === "Yes" ? "" : PROP_LABEL[gr.market].toLowerCase()}`.trim(),
+      price, lam, modelP, mktP:mp, finalP:final, ev: final*dec(price)-1, notDK,
+      oneSided: notDK || (gr.name !== "Yes" && gr.dkOther == null) || gr.name === "Yes",
+      quarantine: modelP < M.Q_LO || modelP > M.Q_HI, gap: Math.abs(modelP-mp) > M.GAP,
+      best: !notDK && gr.best && dec(gr.best.price) > dec(gr.dk) ? gr.best : null,
+    });
+  }
+  res.list.sort((a,b) => b.ev - a.ev);
+  return res;
+}
+function fact(n){ let f=1; for(let i=2;i<=n;i++) f*=i; return f; }
+const isPick = e => e.ev >= M.EV_MIN && !e.quarantine && !e.notDK;
+
+// ============================================================= state + io
+const S = { date: todayET(), d:null, L:null, odds:{lines:null,props:{},meta:{}}, games:[], log:{plays:[]}, tab:"slate", betsOnly:false, err:[] };
+function todayET(){ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date()); }
+async function getJSON(url, opts) {
+  const r = await fetch(url, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || `${r.status} ${url}`);
+  return body;
+}
+
+async function loadData() {
+  const files = ["teams","goalies","skaters","starters","meta"];
+  const got = await Promise.all(files.map(f => getJSON(CFG.DATA + f + ".json", { cache:"no-cache" })));
+  S.d = Object.fromEntries(files.map((f,i) => [f, got[i]]));
+  S.L = prepLeague(S.d);
+}
+async function loadOdds() { try { S.odds = await getJSON(CFG.WORKER + "/odds"); } catch (e) { S.err.push("Couldn't read cached odds: " + e.message); } }
+async function loadLog() { try { S.log = await getJSON(CFG.WORKER + "/log"); } catch (e) { S.err.push("Couldn't read the log: " + e.message); } }
+async function loadSlate() {
+  const sched = await getJSON(`${CFG.WORKER}/nhl/schedule?date=${S.date}`);
+  const day = (sched.gameWeek || []).find(x => x.date === S.date);
+  S.games = (day ? day.games : []).filter(g => g.gameType === 2 || g.gameType === 3).map(g => ({
+    id: g.id, date: S.date, start: g.startTimeUTC, state: g.gameState,
+    home: g.homeTeam.abbrev, away: g.awayTeam.abbrev,
+  }));
+  compute();
+}
+function compute() {
+  if (!S.d) return;
+  const events = (S.odds.lines && S.odds.lines.events) || [];
+  S.unmatchedEvents = 0;
+  for (const g of S.games) {
+    g.model = modelGame(S.d, S.L, g);
+    g.event = events.find(e => abbrOf(e.home_team) === g.home && abbrOf(e.away_team) === g.away &&
+      Math.abs(new Date(e.commence_time) - new Date(g.start)) < 12*3600e3) || null;
+    // props cache can know the event even if lines weren't pulled
+    if (!g.event) for (const e of Object.values(S.odds.props||{}))
+      if (abbrOf(e.home_team) === g.home && abbrOf(e.away_team) === g.away && Math.abs(new Date(e.commence_time) - new Date(g.start)) < 12*3600e3) g.event = { id:e.id, commence_time:e.commence_time, bookmakers:[] };
+    g.edges = gameEdges(g);
+    g.props = propEdges(S.d, S.L, g);
+  }
+  // parity guard: odds events today that matched no game
+  const todays = events.filter(e => new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date(e.commence_time)) === S.date);
+  S.unmatchedEvents = todays.filter(e => !S.games.some(g => g.event && g.event.id === e.id)).length;
+}
+
+// ============================================================= manual odds pulls
+function creditEstimate(scope) {
+  if (scope === "lines") return 3;
+  const withEv = S.games.filter(g => g.event && !started(g)).length;
+  return (withEv || S.games.filter(g => !started(g)).length) * 3;
+}
+const started = g => new Date(g.start).getTime() <= Date.now();
+function confirmPull(scope) {
+  const n = creditEstimate(scope);
+  sheet(`Pull ${scope}?`,
+    `<p>This spends about <b>${n} Odds API credits</b>${scope === "props" ? ` (3 per game × ${n/3} game${n/3 === 1 ? "" : "s"} that haven't started)` : " for the whole slate"}. Nothing ever pulls odds on its own — only this button.</p>`,
+    "Pull now", () => doPull(scope));
+}
+async function doPull(scope) {
+  const btn = document.getElementById(scope === "lines" ? "pullLines" : "pullProps");
+  btn.disabled = true; btn.textContent = "Pulling…";
+  try {
+    const body = { scope, date: S.date };
+    if (scope === "props") body.eventIds = S.games.filter(g => g.event && !started(g)).map(g => g.event.id);
+    const r = await getJSON(CFG.WORKER + "/odds/pull", { method:"POST", headers:{ "Content-Type":"application/json", "X-Manual-Pull":"yes" }, body: JSON.stringify(body) });
+    S.odds = { lines:r.lines, props:r.props, meta:r.meta };
+    compute();
+    await logEdges(scope);
+    toast(`Pulled ${scope} · ${r.cost ?? "?"} credits used`);
+  } catch (e) { toast(e.message, true); }
+  btn.disabled = false; btn.textContent = scope === "lines" ? "Pull lines" : "Pull props";
+  render();
+}
+async function logEdges(scope) {
+  const plays = [];
+  for (const g of S.games) {
+    if (started(g) || !g.event) continue;
+    const list = scope === "lines" ? g.edges : g.props.list;
+    for (const e of list.filter(isPick)) plays.push({
+      id: [g.id, e.market, e.selection, e.point ?? "", e.player || ""].join("|"),
+      date: g.date, game_id: g.id, event_id: g.event.id, commence: g.start, scope,
+      home: g.home, away: g.away, market: e.market, selection: e.selection, point: e.point ?? null,
+      side: e.side || null, player: e.player || null, player_id: e.playerId || null,
+      label: e.label, open_price: e.price, model_p: +e.modelP.toFixed(4), final_p: +e.finalP.toFixed(4), ev: +e.ev.toFixed(4),
+    });
+  }
+  if (!plays.length) return;
+  try { await getJSON(CFG.WORKER + "/log", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ plays }) }); await loadLog(); }
+  catch (e) { toast("Logging failed: " + e.message, true); }
+}
+
+// ============================================================= settle
+async function settleAll() {
+  const pending = S.log.plays.filter(p => !p.result && new Date(p.commence).getTime() < Date.now() - 4*3600e3);
+  if (!pending.length) return toast("Nothing waiting to settle.");
+  const byDate = {}; pending.forEach(p => (byDate[p.date] ||= []).push(p));
+  const results = [], box = {};
+  for (const [dt, plays] of Object.entries(byDate)) {
+    let sc; try { sc = await getJSON(`${CFG.WORKER}/nhl/score?date=${dt}`); } catch { continue; }
+    for (const p of plays) {
+      const gm = (sc.games || []).find(x => x.id === p.game_id);
+      if (!gm || !["OFF","FINAL"].includes(gm.gameState)) continue;
+      const h = gm.homeTeam.score, a = gm.awayTeam.score;
+      let r = null;
+      if (p.market === "h2h") r = (p.side === "home" ? h > a : a > h) ? "win" : "loss";
+      else if (p.market === "spreads") { const m = (p.side === "home" ? h - a : a - h) + Number(p.point); r = m > 0 ? "win" : m < 0 ? "loss" : "push"; }
+      else if (p.market === "totals") { const t = h + a, pt = Number(p.point); r = t === pt ? "push" : ((p.selection === "Over") === (t > pt) ? "win" : "loss"); }
+      else {
+        if (!box[p.game_id]) { try { box[p.game_id] = await getJSON(`${CFG.WORKER}/nhl/boxscore?id=${p.game_id}`); } catch { continue; } }
+        const pb = box[p.game_id].playerByGameStats || {};
+        const all = ["homeTeam","awayTeam"].flatMap(s => [...(pb[s]?.forwards||[]), ...(pb[s]?.defense||[])]);
+        const pl = all.find(x => String(x.playerId) === String(p.player_id));
+        const stat = !pl ? 0 : p.market === "player_shots_on_goal" ? (pl.sog ?? pl.shots ?? 0)
+          : p.market === "player_points" ? (pl.points ?? ((pl.goals||0)+(pl.assists||0))) : (pl.goals || 0);
+        if (!pl) { r = null; } // scratched / didn't play: leave for manual review
+        else if (p.selection === "Yes") r = stat >= 1 ? "win" : "loss";
+        else { const pt = Number(p.point); r = stat === pt ? "push" : ((p.selection === "Over") === (stat > pt) ? "win" : "loss"); }
+      }
+      if (r) results.push({ id: p.id, result: r });
+    }
+  }
+  if (!results.length) return toast("No finished games to settle yet.");
+  await getJSON(CFG.WORKER + "/log/settle", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ results }) });
+  await loadLog(); toast(`Settled ${results.length} plays`); render();
+}
+async function toggleBet(id, bet) {
+  try { await getJSON(CFG.WORKER + "/log/bet", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ id, bet }) }); const p = S.log.plays.find(x => x.id === id); if (p) p.bet = bet; render(); }
+  catch (e) { toast(e.message, true); }
+}
+
+// ============================================================= ui helpers
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const logo = ab => `<img class="logo" alt="${ab}" src="https://assets.nhle.com/logos/nhl/svg/${ab}_dark.svg" onerror="this.outerHTML='<span class=&quot;fallback&quot;>${ab}</span>'">`;
+const timeET = iso => new Date(iso).toLocaleTimeString("en-US",{ hour:"numeric", minute:"2-digit", timeZone:"America/New_York" });
+const ago = iso => { if (!iso) return "never"; const m = Math.max(0, Math.round((Date.now() - new Date(iso))/60000)); return m < 1 ? "just now" : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m/60)}h ago` : `${Math.round(m/1440)}d ago`; };
+function tileColor(rank) {
+  const t = (rank-1)/31; // 0 best
+  if (t < 0.5) { const a = 0.85 - t*1.3; return `background:rgba(90,200,250,${a.toFixed(2)});color:${a > .45 ? "#04121a" : "var(--text)"}`; }
+  const a = (t-0.5)*0.7; return `background:rgba(255,69,58,${a.toFixed(2)});color:var(--text)`;
+}
+const CAT_LABEL = { es_off:"5v5 O", es_def:"5v5 D", pp:"PP", pk:"PK", goalie:"Goalie" };
+function strip(ab) {
+  const r = S.L.R[ab]; if (!r || !r.rank) return "";
+  return `<div class="strip">${Object.keys(CAT_LABEL).map(c => `<div class="tile num" style="${tileColor(r.rank[c])}"><small>${CAT_LABEL[c]}</small>${r.rank[c]}</div>`).join("")}</div>`;
+}
+const INFO = {
+  slate: `<p>Each card is one game. The blue bar is how likely the <b>home</b> team is to win, by the model.</p>
+    <p><b>Edges</b> are bets where our number beats DraftKings' price by at least ${M.EV_MIN*100}%. No edges is normal — the model only speaks up when it disagrees with the market.</p>
+    <p><b>Projected score</b> is the average number of goals the model expects for each team.</p>
+    <p>The colored tiles are rankings out of 32 (1 = best). Blue = strong, red = weak.</p>`,
+  xg: `<p><b>Expected goals (xG)</b>: every shot gets a score for how likely it was to go in, based on where it came from and how it was taken. Add them up and you get a team's expected goals.</p>
+    <p>It's a better read on how well a team really played than the actual score, which has a lot of luck in it.</p>`,
+  goalie: `<p><b>Goals saved above expected</b>: how many goals a goalie stopped compared to an average goalie facing the same shots. Plus is good.</p>
+    <p>Goalies are streaky, so the model leans hard toward "average" until a goalie has faced a lot of shots.</p>
+    <p>Starters aren't officially announced until close to puck drop. The model guesses from recent starts. Tap a goalie to change it.</p>`,
+  bets: `<p><b>Moneyline (ML)</b>: just pick the winner, overtime and shootout included.</p>
+    <p><b>Puck line</b>: hockey's point spread, almost always 1.5 goals. <b>-1.5</b> = must win by 2 or more. <b>+1.5</b> = can lose by 1 and still win the bet.</p>
+    <p><b>Total</b>: combined goals by both teams. A shootout win counts as one goal.</p>
+    <p><b>Empty net</b>: a team losing late pulls its goalie for an extra skater, which leads to a lot of empty-net goals. That turns many 1-goal games into 2-goal games, and the model accounts for it.</p>`,
+  ratings: `<p><b>5v5</b> is normal play, five skaters each. It's most of the game.</p>
+    <p><b>Power play (PP)</b>: the other team has someone in the penalty box, so you have an extra skater. <b>Penalty kill (PK)</b>: the opposite.</p>
+    <p>Offense = quality chances created (expected goals per 60 minutes). Defense and PK = quality chances allowed (fewer is better).</p>
+    <p><b>Goalie</b> = how much better than average the team's goalies have been this season.</p>
+    <p><b>Overall</b> just adds the five ranks — lower is better.</p>`,
+  record: `<p>Every edge the model flags is logged automatically when you pull odds, whether you bet it or not. Flip the <b>Bet</b> switch on the ones you actually played.</p>
+    <p><b>CLV (closing line value)</b>: did the price move your way before the game? The closing line is the last odds pull before puck drop. Beating it consistently is the best early sign a model is good — more reliable than wins and losses over a small sample.</p>
+    <p>Units assume 1 unit per play at the logged DraftKings price.</p>`,
+};
+function infoBtn(key) { return `<button class="info" onclick="sheet('What am I looking at?', INFO['${key}'])">i</button>`; }
+
+function sheet(title, html, okLabel, onOk) {
+  const root = document.getElementById("sheetRoot");
+  root.innerHTML = `<div class="modal" style="z-index:60" onclick="if(event.target===this)closeSheet()"><div class="sheet small">
+    <div class="row"><div class="h1" style="font-size:20px">${esc(title)}</div><button class="btn x" onclick="closeSheet()">Close</button></div>
+    <div class="small" style="margin-top:8px">${html}</div>
+    ${okLabel ? `<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" id="okBtn">${esc(okLabel)}</button></div>` : ""}
+  </div></div>`;
+  if (okLabel) document.getElementById("okBtn").onclick = () => { closeSheet(); onOk(); };
+}
+function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
+function closeSheet(){ document.getElementById("sheetRoot").innerHTML = ""; }
+function toast(msg, bad) {
+  const t = document.createElement("div");
+  t.textContent = msg;
+  t.style.cssText = `position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:${bad?"#3a1513":"#13262f"};border:1px solid ${bad?"var(--bad)":"var(--accent)"};padding:10px 16px;border-radius:999px;z-index:99;font-size:15px`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+}
+
+// ============================================================= views
+function banners() {
+  let h = "";
+  for (const e of S.err) h += `<div class="banner bad">${esc(e)}</div>`;
+  if (S.d) {
+    const built = S.d.meta.built_at, hrs = (Date.now() - new Date(built))/3600e3;
+    if (hrs > 36) h += `<div class="banner warn">Stats are ${Math.round(hrs/24)} days old — the nightly build may have failed. Check GitHub Actions.</div>`;
+    if ((S.d.meta.warnings||[]).length) h += `<div class="banner warn"><b>Data warnings from last build:</b> ${S.d.meta.warnings.slice(0,4).map(esc).join(" · ")}</div>`;
+  }
+  if (S.unmatchedEvents) h += `<div class="banner bad">${S.unmatchedEvents} game(s) in the odds didn't match tonight's schedule — likely a team-name mismatch. Their edges are missing.</div>`;
+  return h;
+}
+function shiftDate(n) { const d = new Date(S.date + "T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); S.date = d.toISOString().slice(0,10); S.main.innerHTML = `<p class="muted">Loading…</p>`; loadSlate().then(render).catch(e => { S.err=[e.message]; render(); }); }
+
+function viewSlate() {
+  const m = S.odds.meta || {};
+  const rem = m.remaining ? Object.values(m.remaining).reduce((a,b)=>a+b,0) : null;
+  const dLabel = new Date(S.date+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric",timeZone:"UTC"});
+  let h = banners() + `<div class="row" style="margin-bottom:14px">
+    <button class="btn" onclick="shiftDate(-1)">‹</button><div class="h1">${dLabel}</div><button class="btn" onclick="shiftDate(1)">›</button>
+    ${infoBtn("slate")}
+    <span class="muted small" style="margin-left:auto">Lines ${ago(m.lines_at)} · Props ${ago(m.props_at)}${rem != null ? ` · ${rem} credits left` : ""}</span></div>`;
+  if (!S.games.length) return h + `<div class="card muted">No games on this date.</div>`;
+  h += `<div class="grid">`;
+  for (const g of S.games) {
+    const mo = g.model;
+    if (!mo) { h += `<div class="card">${g.away} @ ${g.home}<div class="muted small">Missing team data.</div></div>`; continue; }
+    const picks = [...g.edges.filter(isPick), ...g.props.list.filter(isPick)].sort((a,b)=>b.ev-a.ev);
+    const pH = mo.pHome;
+    h += `<div class="card click" onclick="openGame(${g.id})">
+      <div class="row small muted"><span>${started(g) ? (g.state === "OFF" || g.state === "FINAL" ? "Final" : "Live") : timeET(g.start)}</span>
+        ${mo.gh.b2b || mo.ga.b2b ? `<span class="chip warn">Back-to-back</span>` : ""}</div>
+      <div class="teamrow">${logo(g.away)}<span class="tname">${g.away}</span><span class="small muted">${esc(mo.ga.name)} · ${mo.ga.conf}</span><span class="proj num">${mo.lamA.toFixed(1)}</span></div>
+      <div class="teamrow">${logo(g.home)}<span class="tname">${g.home}</span><span class="small muted">${esc(mo.gh.name)} · ${mo.gh.conf}</span><span class="proj num">${mo.lamH.toFixed(1)}</span></div>
+      <div class="wpbar"><span style="width:${(pH*100).toFixed(1)}%"></span><span style="width:${((1-pH)*100).toFixed(1)}%"></span></div>
+      <div class="row small"><span class="num">${g.home} ${pct(pH)}</span><span class="muted" style="margin-left:auto">OT ${pct(mo.pOT)}</span></div>
+      <div class="chips">${picks.length ? picks.slice(0,3).map(e => `<span class="chip edge" title="${esc(e.label)}">${e.gap ? "⚠ " : ""}${esc(e.label)} ${fmtOdds(e.price)} · +${(e.ev*100).toFixed(1)}%</span>`).join("") + (picks.length > 3 ? `<span class="chip">+${picks.length-3} more</span>` : "")
+        : `<span class="chip">${g.event ? "No edges" : "No odds pulled"}</span>`}</div>
+    </div>`;
+  }
+  return h + `</div>`;
+}
+
+function edgeRows(list, showLam) {
+  if (!list.length) return `<p class="muted small">Nothing here yet.</p>`;
+  return `<table><thead><tr><th>Bet</th><th class="r">DK</th><th class="r">Our %</th><th class="r">Market</th><th class="r">Edge</th>${showLam?`<th class="r">Avg</th>`:""}<th></th></tr></thead><tbody>
+  ${list.map(e => `<tr>
+    <td>${esc(e.label)}${e.best ? `<div class="dim small">Best: ${esc(e.best.book)} ${fmtOdds(e.best.price)}</div>` : ""}</td>
+    <td class="r num">${fmtOdds(e.price)}</td><td class="r num">${pct(e.finalP)}</td><td class="r num">${pct(e.mktP)}</td>
+    <td class="r num ${e.ev >= M.EV_MIN ? "pos" : e.ev < 0 ? "neg" : ""}">${e.ev >= 0 ? "+" : ""}${(e.ev*100).toFixed(1)}%</td>
+    ${showLam?`<td class="r num muted">${e.lam.toFixed(2)}</td>`:""}
+    <td>${e.quarantine ? `<span class="chip bad">extreme — ignored</span>` : ""}${e.gap ? `<span class="chip bad">⚠ big gap</span>` : ""}${e.notDK ? `<span class="chip warn">not on DK</span>` : ""}${e.oneSided && !e.notDK ? `<span class="chip">one-sided</span>` : ""}</td>
+  </tr>`).join("")}</tbody></table>`;
+}
+
+function openGame(id) {
+  const g = S.games.find(x => x.id === id); if (!g || !g.model) return;
+  const mo = g.model, R = S.L.R, lg = S.L.lg;
+  const gopts = team => Object.values(S.d.goalies).filter(x => x.team === team).sort((a,b) => b.cur_shots - a.cur_shots)
+    .map(x => `<option value="${x.id}" ${x.id === (team === g.home ? mo.gh.id : mo.ga.id) ? "selected" : ""}>${esc(x.name)} (${x.gp} GP, ${x.cur_gsax >= 0 ? "+" : ""}${x.cur_gsax} GSAx)</option>`).join("");
+  const gl = (team, gi) => `<div class="card"><div class="row">${logo(team)}<b>${team}</b><span class="chip ${gi.conf === "likely" || gi.conf === "set by you" ? "acc" : "warn"}">${gi.conf}</span></div>
+    <div style="margin-top:8px"><select onchange="setGoalieOverride(${g.id},'${team}',this.value);compute();openGame(${g.id});render()"><option value="">Auto-pick</option>${gopts(team)}</select></div>
+    <div class="muted small" style="margin-top:6px">${esc(gi.reason)}</div>
+    <div class="small" style="margin-top:4px">Worth <b class="num">${(gi.perShot*29 >= 0 ? "-" : "+")}${Math.abs(gi.perShot*29).toFixed(2)}</b> goals allowed vs. an average goalie.</div></div>`;
+  const cmp = c => {
+    const rh = R[g.home].rank[c], ra = R[g.away].rank[c];
+    return `<tr><td>${CAT_LABEL[c]}</td><td class="r"><span class="tile num" style="${tileColor(ra)};display:inline-block;min-width:38px">${ra}</span></td><td class="r"><span class="tile num" style="${tileColor(rh)};display:inline-block;min-width:38px">${rh}</span></td></tr>`;
+  };
+  const homeAdv = ((M.HOME-1)*lg.xg60).toFixed(2);
+  const pr = g.props;
+  const html = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">
+    <div class="row"><div class="h1">${g.away} @ ${g.home}</div><span class="muted">${timeET(g.start)}</span><button class="btn x" onclick="closeModal()">Close</button></div>
+    <div class="row" style="margin-top:12px;gap:24px">
+      <div><div class="muted small">Projected score</div><div class="h1 num">${g.away} ${mo.lamA.toFixed(2)} – ${mo.lamH.toFixed(2)} ${g.home}</div></div>
+      <div><div class="muted small">Win chance (model)</div><div class="h1 num">${g.away} ${pct(mo.pAway)} · ${g.home} ${pct(mo.pHome)}</div></div>
+      <div><div class="muted small">Goes to OT</div><div class="h1 num">${pct(mo.pOT)}</div></div>
+    </div>
+    <div class="row"><div class="h2">Game bets</div>${infoBtn("bets")}</div>
+    <p class="dim small" style="margin-top:-4px">"Our %" mixes the model (${pct(blendW(mo.gp))} of the vote) with DraftKings' line. ⚠ big gap = model and market disagree a lot — usually means news the model doesn't know (goalie, injury).</p>
+    ${g.event ? edgeRows([...g.edges].sort((a,b)=>b.ev-a.ev)) : `<p class="muted small">No lines pulled yet. Tap <b>Pull lines</b> up top.</p>`}
+    <div class="row"><div class="h2">Goalies</div>${infoBtn("goalie")}</div>
+    <div class="grid">${gl(g.away, mo.ga)}${gl(g.home, mo.gh)}</div>
+    <div class="row"><div class="h2">Matchup ranks</div>${infoBtn("ratings")}</div>
+    <div class="card"><table><thead><tr><th></th><th class="r">${g.away}</th><th class="r">${g.home}</th></tr></thead><tbody>${Object.keys(CAT_LABEL).map(cmp).join("")}</tbody></table></div>
+    <div class="h2">Why the model thinks this</div>
+    <div class="why">
+      <div class="card"><b>Counted in the numbers</b><ul>
+        <li>Quality chances each team creates and allows, all season ${infoBtn("xg")}</li>
+        <li>Starting goalies: ${esc(mo.ga.name)} and ${esc(mo.gh.name)}</li>
+        <li>Home ice: about +${homeAdv} goals for ${g.home}</li>
+        <li>Empty-net goals and overtime/shootout</li>
+        <li>Market lean: the model gets ${pct(blendW(mo.gp))} of the vote, DraftKings gets the rest (more trust as the season goes on)</li>
+      </ul></div>
+      <div class="card"><b>Not counted — check yourself</b><ul>
+        ${mo.gh.b2b || mo.ga.b2b ? `<li class="warn" style="color:var(--warn)">Back-to-back: ${[mo.ga.b2b && g.away, mo.gh.b2b && g.home].filter(Boolean).join(" & ")} played last night (tired legs aren't modeled; the goalie switch is)</li>` : ""}
+        <li>Injuries and healthy scratches</li>
+        <li>Confirmed starting goalie (the pick above is a guess unless you set it)</li>
+        <li>Line changes and trades since last night's data build</li>
+        <li>Hot or cold shooting luck</li>
+      </ul></div>
+    </div>
+    <div class="h2">Player props</div>
+    ${!pr.pulled ? `<p class="muted small">No props pulled yet. Tap <b>Pull props</b> up top.</p>` :
+      `${pr.unmatched.size ? `<div class="banner warn">${pr.unmatched.size} player name(s) didn't match our stats: ${[...pr.unmatched].slice(0,6).map(esc).join(", ")}</div>` : ""}
+       ${pr.lowVol ? `<p class="dim small">${pr.lowVol} prop(s) hidden for players with fewer than ${M.MIN_GP} games or under ${M.MIN_TOI} minutes a night.</p>` : ""}
+       ${edgeRows(pr.list.slice(0,40), true)}`}
+  </div></div>`;
+  document.getElementById("modalRoot").innerHTML = html;
+}
+
+function viewRatings() {
+  const R = S.L.R, rows = Object.keys(R).sort((a,b) => R[a].overall - R[b].overall);
+  return banners() + `<div class="row" style="margin-bottom:12px"><div class="h1">Team Ratings</div>${infoBtn("ratings")}
+    <span class="muted small" style="margin-left:auto">Updated ${ago(S.d.meta.built_at)}</span></div>
+    <div class="card" style="overflow-x:auto"><table class="heat"><thead><tr><th>Team</th>${Object.values(CAT_LABEL).map(c=>`<th style="text-align:center">${c}</th>`).join("")}<th style="text-align:center">Overall</th></tr></thead><tbody>
+    ${rows.map((a,i) => `<tr><td><div class="row" style="gap:8px">${logo(a)}<b>${a}</b><span class="dim small">${R[a].gp} GP</span></div></td>
+      ${Object.keys(CAT_LABEL).map(c => `<td><span class="tile num" style="${tileColor(R[a].rank[c])};display:block">${R[a].rank[c]}</span></td>`).join("")}
+      <td><span class="tile num" style="${tileColor(i+1)};display:block">${i+1}</span></td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+
+function viewRecord() {
+  const all = S.log.plays.slice().sort((a,b) => (b.commence||"").localeCompare(a.commence||""));
+  const list = S.betsOnly ? all.filter(p => p.bet) : all;
+  const settled = list.filter(p => p.result);
+  const w = settled.filter(p => p.result === "win").length, l = settled.filter(p => p.result === "loss").length, pu = settled.filter(p => p.result === "push").length;
+  const units = settled.reduce((s,p) => s + (p.result === "win" ? dec(p.open_price)-1 : p.result === "loss" ? -1 : 0), 0);
+  const withClose = list.filter(p => p.close_price != null);
+  const clv = withClose.length ? withClose.reduce((s,p) => s + (imp(p.close_price) - imp(p.open_price)), 0)/withClose.length : null;
+  const beat = withClose.filter(p => imp(p.close_price) > imp(p.open_price)).length;
+  return banners() + `<div class="row" style="margin-bottom:12px"><div class="h1">Record</div>${infoBtn("record")}
+      <label class="small" style="margin-left:auto"><input type="checkbox" ${S.betsOnly?"checked":""} onchange="S.betsOnly=this.checked;render()"> Bets only</label>
+      <button class="btn" onclick="settleAll()">Settle finished games</button></div>
+    <div class="row" style="margin-bottom:14px">
+      <div class="stat"><span class="muted small">Record</span><b class="num">${w}-${l}${pu?`-${pu}`:""}</b></div>
+      <div class="stat"><span class="muted small">Units</span><b class="num ${units>=0?"pos":"neg"}">${units>=0?"+":""}${units.toFixed(2)}</b></div>
+      <div class="stat"><span class="muted small">Avg CLV</span><b class="num ${clv==null?"":clv>=0?"pos":"neg"}">${clv==null?"–":(clv>=0?"+":"")+(clv*100).toFixed(1)+" pts"}</b></div>
+      <div class="stat"><span class="muted small">Beat the close</span><b class="num">${withClose.length?`${beat}/${withClose.length}`:"–"}</b></div>
+      <div class="stat"><span class="muted small">Logged</span><b class="num">${list.length}</b></div>
+    </div>
+    ${settled.length < 30 ? `<div class="banner note">Small sample (${settled.length} settled). Under 30 plays tells you almost nothing — watch CLV first.</div>` : ""}
+    <div class="card" style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Play</th><th class="r">Open</th><th class="r">Close</th><th class="r">Edge</th><th>Result</th><th>Bet</th></tr></thead><tbody>
+    ${list.map(p => `<tr><td class="num small">${p.date}</td><td>${esc(p.label)}<div class="dim small">${p.away} @ ${p.home}</div></td>
+      <td class="r num">${fmtOdds(p.open_price)}</td><td class="r num">${fmtOdds(p.close_price)}</td><td class="r num">+${(p.ev*100).toFixed(1)}%</td>
+      <td>${p.result ? `<span class="chip ${p.result==="win"?"edge":p.result==="loss"?"bad":""}">${p.result}</span>` : `<span class="dim small">pending</span>`}</td>
+      <td><input type="checkbox" ${p.bet?"checked":""} data-id="${esc(p.id)}" onchange="toggleBet(this.dataset.id, this.checked)"></td></tr>`).join("") || `<tr><td colspan="7" class="muted">Nothing logged yet. Edges get logged when you pull odds.</td></tr>`}
+    </tbody></table></div>`;
+}
+
+function render() {
+  if (!S.main) return;
+  if (!S.d) { S.main.innerHTML = banners() + `<div class="card">Stats files haven't loaded. Run the nightly build once from GitHub Actions.</div>`; return; }
+  S.main.innerHTML = S.tab === "slate" ? viewSlate() : S.tab === "ratings" ? viewRatings() : viewRecord();
+}
+
+// ============================================================= boot
+if (typeof document !== "undefined") {
+  S.main = document.getElementById("main");
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+    S.tab = b.dataset.tab; render();
+  });
+  document.getElementById("pullLines").onclick = () => confirmPull("lines");
+  document.getElementById("pullProps").onclick = () => confirmPull("props");
+  (async () => {
+    try { await loadData(); } catch (e) { S.err.push("Stats files: " + e.message); }
+    await Promise.all([loadOdds(), loadLog()]);   // reads cache only -- never spends credits
+    try { await loadSlate(); } catch (e) { S.err.push("Schedule: " + e.message); }
+    render();
+  })();
+}
+</script>
+</body>
+</html>

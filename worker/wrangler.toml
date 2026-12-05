@@ -1,0 +1,12 @@
+name = "nhl-data"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Create once:  npx wrangler kv namespace create HOCKEY_KV   -> paste the id below
+[[kv_namespaces]]
+binding = "HOCKEY_KV"
+id = "REPLACE_WITH_KV_ID"
+
+# Secrets (same keys you use elsewhere):
+#   npx wrangler secret put ODDS_KEY_1   (repeat for 2..4)
+# No [triggers] block on purpose: nothing here runs on a schedule.
