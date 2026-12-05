@@ -216,9 +216,17 @@ def build_starters() -> dict:
                 continue
             side = "homeTeam" if canon(b.get("homeTeam", {}).get("abbrev")) == t else "awayTeam"
             pb = b.get("playerByGameStats", {}).get(side, {})
-            ids = [str(p.get("playerId")) for k in ("forwards", "defense") for p in pb.get(k, []) if p.get("playerId")]
+            sk = [p for k in ("forwards", "defense") for p in pb.get(k, []) if p.get("playerId")]
+            ids = [str(p["playerId"]) for p in sk]
+            toi = {}
+            for p in sk:   # "15:32" -> 15.53 minutes
+                try:
+                    mm, ss = str(p.get("toi", "")).split(":")
+                    toi[str(p["playerId"])] = round(int(mm) + int(ss) / 60, 2)
+                except ValueError:
+                    pass
             if ids:
-                lu.append({"date": gdate, "ids": ids})
+                lu.append({"date": gdate, "ids": ids, "toi": toi})
         lineups[t] = lu
         starts = []
         for gid, gdate in games:

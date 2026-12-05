@@ -455,7 +455,7 @@ textarea{color:var(--t)}
 
 <div class="hdr">
   <div class="hdr-top">
-    <div class="logo">NHL <span>Slate</span></div><span style="font-family:var(--fm);font-size:12px;color:var(--t3);align-self:flex-end;padding-bottom:3px">v2.0</span>
+    <div class="logo">NHL <span>Slate</span></div><span style="font-family:var(--fm);font-size:12px;color:var(--t3);align-self:flex-end;padding-bottom:3px">v2.1</span>
     <div class="wk"><button id="dPrev">‹</button><div class="lbl" id="dLbl">—</div><button id="dNext">›</button></div>
     <div class="spacer"></div>
     <div class="hbtns">
@@ -503,6 +503,7 @@ const M = {
   Q_LO: 0.10, Q_HI: 0.90, GAP: 0.10,
   K_SOG: 200, K_PTS: 600, K_G: 1000, MIN_GP: 10, MIN_TOI: 10,
   ONE_SIDED_VIG: 1.06,
+  SOG_R: 6,             // shots are overdispersed: negative binomial, variance = mean + mean²/6 (~1.3x a Poisson at 2 shots)
 };
 /* Team Ratings pull toward average, in games (display + penalty adjustment). */
 const RK_K = { es: 10, pp: 15, pen: 10 };
@@ -545,6 +546,8 @@ const shrink = (val, prior, n, k) => (val == null || !isFinite(val)) ? prior : (
 function pois(l, n) { const out = []; let p = Math.exp(-l); for (let k = 0; k <= n; k++) { out.push(p); p = p * l / (k+1); } return out; }
 const poisCdf = (l, k) => { let s = 0, p = Math.exp(-l); for (let i = 0; i <= k; i++) { s += p; p = p*l/(i+1); } return s; };
 function fact(n){ let f=1; for(let i=2;i<=n;i++) f*=i; return f; }
+/** Negative binomial with mean mu and size r: P(X = k) for k = 0..n. */
+function nbPmf(mu, r, n){ const out = []; let p = Math.pow(r/(r+mu), r); for (let k = 0; k <= n; k++) { out.push(p); p = p * (k + r)/(k + 1) * mu/(r + mu); } return out; }
 
 /** Final-score distribution with OT/shootout, tie correction and empty-net goals. */
 function outcomes(lh, la) {
@@ -813,19 +816,28 @@ function gameEdges(g) {
 }
 
 const PROP = { player_shots_on_goal:"shots", player_points:"points", player_goal_scorer_anytime:"anytime goal" };
+const skel = s => norm(s).replace(/[aeiouy ]/g, "");
 function playerIndex(g) {
-  const idx = {};
-  for (const p of Object.values(S.d.skaters)) if (p.team === g.home || p.team === g.away) idx[norm(p.name)] = p;
-  return idx;
+  const idx = {}, sk = {};
+  for (const p of Object.values(S.d.skaters)) if (p.team === g.home || p.team === g.away) { idx[norm(p.name)] = p; sk[skel(p.name)] = p; }
+  return { get: n => idx[norm(n)] || sk[skel(n)] };
+}
+/* Ice time: season average blended 50/50 with his last 3 games when he played at least 2 of them.
+   Injuries reshuffle lines fast (a team missing a top-6 forward hands his minutes out), and the
+   season average is slow to show it. */
+function iceTime(p){
+  const lu = (S.d.lineups || {})[p.team] || [];
+  const rec = lu.map(g => g.toi && g.toi[String(p.id)]).filter(x => x > 0);
+  return rec.length >= 2 ? 0.5*p.toi + 0.5*rec.reduce((a,b) => a + b, 0)/rec.length : p.toi;
 }
 function playerLambda(g, p, market) {
-  const mean = S.d.meta.pos_means[p.grp] || S.d.meta.pos_means.F, L = live(g.model);
+  const mean = (S.tiers && S.tiers[p.grp + tierOf_(p)]) || S.d.meta.pos_means[p.grp] || S.d.meta.pos_means.F, L = live(g.model);
   const isHome = p.team === g.home, opp = isHome ? g.away : g.home, teamLam = isHome ? L.lamH : L.lamA;
   let rate, adj;
   if (market === "player_shots_on_goal") { rate = (p.sog + mean.sog60/60*M.K_SOG)/(p.min + M.K_SOG); adj = S.L.R[opp].soga/S.L.lg.sog60; }
   else if (market === "player_points") { rate = (p.pts + mean.pts60/60*M.K_PTS)/(p.min + M.K_PTS); adj = teamLam/S.L.lg.gpg; }
   else { rate = (p.g + mean.g60/60*M.K_G)/(p.min + M.K_G); adj = teamLam/S.L.lg.gpg; }
-  return rate * p.toi * adj;
+  return rate * iceTime(p) * adj;
 }
 function propEdges(g) {
   const ev = g.event && S.odds.props && S.odds.props[g.event.id];
@@ -848,7 +860,7 @@ function propEdges(g) {
   }
   for (const gr of Object.values(groups)) {
     if (gr.name === "No") continue;
-    const p = idx[norm(gr.player)];
+    const p = idx.get(gr.player);
     if (!p) { res.unmatched.add(gr.player); continue; }
     if (p.gp < M.MIN_GP || p.toi < M.MIN_TOI) { res.lowVol++; continue; }
     const lam = playerLambda(g, p, gr.market);
@@ -856,9 +868,11 @@ function propEdges(g) {
     let modelP;
     if (gr.name === "Yes") modelP = 1 - Math.exp(-lam);
     else {
-      const line = Number(gr.point), isInt = Number.isInteger(line);
-      const pushP = isInt ? Math.exp(-lam)*Math.pow(lam,line)/fact(line) : 0;
-      const under = isInt ? poisCdf(lam, line-1) : poisCdf(lam, Math.floor(line));
+      const line = Number(gr.point), isInt = Number.isInteger(line), fl = Math.floor(line);
+      const pmf = gr.market === "player_shots_on_goal" ? nbPmf(lam, M.SOG_R, fl + 1) : pois(lam, fl + 1);
+      const cdf = k => pmf.slice(0, k + 1).reduce((a,b) => a + b, 0);
+      const pushP = isInt ? pmf[line] : 0;
+      const under = isInt ? cdf(line - 1) : cdf(fl);
       modelP = gr.name === "Over" ? (1 - under - pushP)/(1-pushP) : under/(1-pushP);
     }
     const notDK = gr.dk == null, price = notDK ? gr.best.price : gr.dk;
@@ -890,10 +904,14 @@ function gameFlags(g){
 function addFlags(g){
   const gf = gameFlags(g);
   for (const e of g.edges) e.flags = [...gf, ...(e.gap ? ["big gap"] : [])];
-  for (const e of g.props.list) e.flags = [...gf, ...(e.gap ? ["big gap"] : []), ...(e.oneSided ? ["one-sided"] : []), ...(e.lowSample ? ["low sample"] : []), ...(e.probOut ? ["probably out"] : [])];
+  const pf = gf.filter(f => f !== "missing regulars");
+  for (const e of g.props.list) e.flags = [...pf, ...(missingRegulars(e.team).length >= 2 ? ["missing regulars"] : []), ...(e.gap ? ["big gap"] : []), ...(e.oneSided ? ["one-sided"] : []), ...(e.lowSample ? ["low sample"] : []), ...(e.probOut ? ["probably out"] : [])];
 }
 const isShaky = e => (e.flags || []).some(f => SHAKY_H.has(f));
-const isPick = e => e.ev >= S.minev && !e.quarantine && !e.notDK && !e.probOut;
+const isCand = e => e.ev >= S.minev && !e.quarantine && !e.notDK && !e.probOut;
+/* One-sided: DraftKings posts only one side (every anytime-goal prop), so its cut can't be stripped out
+   honestly. Those stay off the board and out of the bet maker, but are logged (badge 'off-board'). */
+const isPick = e => isCand(e) && !e.oneSided;
 
 /* ===================================================================== */
 /* STATE + DATA                                                           */
@@ -928,7 +946,23 @@ async function loadData(){
   hmInit(d);
 }
 /** Shared by the page and scripts/predict.mjs (the GitHub Action runs this same code). */
-function hmInit(d){ S.d = d; d.lineups = d.lineups || {}; S.L = prepLeague(d); _rv = new Map(); _miss = new Map(); }
+function hmInit(d){ S.d = d; d.lineups = d.lineups || {}; S.L = prepLeague(d); _rv = new Map(); _miss = new Map(); S.tiers = roleTiers(d); S.nameIdx = null; }
+/* Role priors. A fourth-liner's thin sample used to be pulled toward the AVERAGE forward, which
+   nearly tripled some depth scorers (Trenin 0.19 goals/60 became 0.55). Now each player is pulled
+   toward players who get similar ice time — the same idea as the NFL model's ROLE priors. */
+const TIER_EDGES = { F:[13,16,19], D:[17,20,23] };
+const tierOf_ = p => { const e = TIER_EDGES[p.grp] || TIER_EDGES.F; return p.toi < e[0] ? 0 : p.toi < e[1] ? 1 : p.toi < e[2] ? 2 : 3; };
+function roleTiers(d){
+  const acc = {};
+  for (const p of Object.values(d.skaters)) {
+    if (p.gp < 5 || !p.min) continue;
+    const k = p.grp + tierOf_(p), a = acc[k] ||= { min:0, sog:0, g:0, pts:0 };
+    a.min += p.min; a.sog += p.sog; a.g += p.g; a.pts += p.pts;
+  }
+  const out = {};
+  for (const [k, a] of Object.entries(acc)) if (a.min > 2000) out[k] = { sog60:a.sog/a.min*60, g60:a.g/a.min*60, pts60:a.pts/a.min*60 };
+  return out;
+}
 async function loadSlate(){
   const sched = await jget(`/nhl/schedule?date=${S.date}`);
   const day = (sched.gameWeek || []).find(x => x.date === S.date);
@@ -1021,12 +1055,12 @@ async function logEdges(scope){
   const plays = [];
   for (const g of S.games) {
     if (started(g) || !g.event) continue;
-    for (const e of (scope === "lines" ? g.edges : g.props.list).filter(isPick)) plays.push({
+    for (const e of (scope === "lines" ? g.edges : g.props.list).filter(isCand)) plays.push({
       id:[g.id, e.market, e.selection, e.point ?? "", e.player || ""].join("|"),
       date:g.date, game_id:g.id, event_id:g.event.id, commence:g.start, scope,
       home:g.home, away:g.away, market:e.market, selection:e.selection, point:e.point ?? null,
       side:e.side || null, player:e.player || null, player_id:e.playerId || null, label:e.label,
-      open_price:e.price, model_p:R(e.modelP,4), final_p:R(e.finalP,4), mkt_p:R(e.mktP,4), ev:R(e.ev,2), pen_model:S.usePen, badges:e.flags || [] });
+      open_price:e.price, model_p:R(e.modelP,4), final_p:R(e.finalP,4), mkt_p:R(e.mktP,4), ev:R(e.ev,2), pen_model:S.usePen, badges:[...(e.flags || []), ...(isPick(e) ? [] : ["off-board"])] });
   }
   if (!plays.length) return;
   try { await jpost("/log", { plays }); S.log = await jget("/log"); } catch(e){ toast("Logging failed: " + e.message, true); }
@@ -1148,10 +1182,11 @@ function renderEdges(){
   const all = S.games.flatMap(g => [...g.edges, ...g.props.list].map(e => ({ ...e, g })));
   const picks = all.filter(isPick).sort((a,b) => b.ev - a.ev);
   const q = all.filter(e => e.quarantine).length;
+  const offBoard = all.filter(e => isCand(e) && e.oneSided).sort((a,b) => b.ev - a.ev);
   _edgeRows = picks;
   if (!S.odds.lines && !Object.keys(S.odds.props || {}).length) {
     $("main").innerHTML = `<div class="empty"><b>No odds loaded.</b><br><br>Press <b>↓ Pull lines</b> (about 3 credits) or <b>↓ Pull props</b> (about 3 per game).<br>Those buttons are the only things that spend credits.</div>`; return; }
-  if (!picks.length) {
+  if (!picks.length && !offBoard.length) {
     $("main").innerHTML = `<div class="empty"><b>Nothing clears +${S.minev}% EV tonight.</b><br><br>${all.length} bets priced, none with an edge worth taking.
       ${q ? `<br>${q} ignored as extreme (model over 90% or under 10% — almost always a bad input).` : ""}<br><br>A quiet board is a real answer.</div>`; return; }
   $("main").innerHTML = `<div class="sechead">${picks.length} edge${picks.length === 1 ? "" : "s"} ≥ +${S.minev}% EV
@@ -1165,6 +1200,13 @@ function renderEdges(){
           · ours ${pct(e.finalP)} vs market ${pct(e.mktP)}${e.lam != null ? ` · avg ${R(e.lam,2)}` : ""}</div>
         <div class="bdgs">${e.gap ? '<span class="bdg bad">⚠ big gap — check news</span>' : ""}${(e.flags || []).filter(f => f !== "big gap").map(f => `<span class="bdg ${SHAKY_H.has(f) ? "warn" : ""}">${f}</span>`).join("")}</div></div>
         <div class="e-num"><div class="e-ev" style="color:${evColor(e.ev)}">+${R(e.ev,1)}%</div><div class="e-pts">${R((e.finalP-e.mktP)*100,1) > 0 ? "+" : ""}${R((e.finalP-e.mktP)*100,1)} pts</div></div></div>`; }).join("")
+    + (offBoard.length ? `<details class="gx" style="margin-top:14px"><summary>${offBoard.length} one-sided — kept off the board
+        <span class="sm">anytime goal and other props where DraftKings posts only one side</span><span class="cv">›</span></summary>
+        <div class="gxb"><div class="note" style="margin-bottom:8px">With only one side posted there's no honest way to strip out DraftKings' cut, so these edges can't be trusted.
+          They're still logged, so the Record tab can show whether they'd have paid.</div>
+          ${offBoard.slice(0, 30).map(e => `<div class="erow over" style="opacity:.6;cursor:default"><div class="e-main"><div class="e-top"><span class="e-name">${esc(e.label)}</span></div>
+            <div class="e-sub">${e.g.away} @ ${e.g.home} · ${am(e.price)} DK · ours ${pct(e.finalP)} vs market ~${pct(e.mktP)} · avg ${R(e.lam,2)}</div></div>
+            <div class="e-num"><div class="e-ev" style="color:var(--t3)">+${R(e.ev,1)}%</div></div></div>`).join("")}</div></details>` : "")
     + (q ? `<div class="note" style="margin-top:10px">${q} bet${q === 1 ? "" : "s"} ignored as extreme — a model that says 92% against a real market is reporting a bad input, not an edge.</div>` : "");
   document.querySelectorAll(".erow").forEach(el => el.onclick = () => openGame(_edgeRows[+el.dataset.e].g.id));
 }
@@ -1531,7 +1573,8 @@ function helpingHtml(){
 }
 function renderRecord(){
   const f = S.recFilter, all = S.log.plays.slice().sort((a,b) => String(b.commence).localeCompare(String(a.commence)));
-  const list = f === "bets" ? all.filter(p => p.bet) : all;
+  const offB = p => (p.badges || []).includes("off-board");
+  const list = f === "bets" ? all.filter(p => p.bet) : all.filter(p => !offB(p));
   const done = list.filter(p => p.result), n = r => done.filter(p => p.result === r).length;
   const W = n("win"), L = n("loss"), P = n("push");
   const units = done.reduce((s,p) => s + (p.result === "win" ? dec(p.open_price)-1 : p.result === "loss" ? -1 : 0), 0);
@@ -1626,7 +1669,7 @@ function bmRules(){ const L = S.bm.lot/100; return { L, legs:Math.round(2 + 13*L
 function buildTicket(){
   const ru = bmRules();
   const pool = S.games.filter(g => !started(g) && S.bm.off.indexOf(slotOf(g)[0]) < 0).flatMap(g => [...g.edges, ...g.props.list].map(e => ({ ...e, g })))
-    .filter(e => e.ev >= ru.minEv && !e.quarantine && !e.notDK && !e.probOut && !e.gap && e.price <= ru.maxPlus && e.price >= -250 && (ru.allowFlags || !isShaky(e)));
+    .filter(e => e.ev >= ru.minEv && !e.quarantine && !e.notDK && !e.probOut && !e.oneSided && !e.gap && e.price <= ru.maxPlus && e.price >= -250 && (ru.allowFlags || !isShaky(e)));
   const score = e => e.ev * Math.pow(e.finalP/0.5, 3*(1 - ru.L));
   pool.sort((a,b) => score(b) - score(a));
   const legs = [], used = new Set(), games = new Map();
@@ -1702,6 +1745,11 @@ function showGuide(){
   <h4>Record</h4>
   <p>Every edge is logged when you pull odds. Later pulls before puck drop update its <b>close</b>. Press <b>Settle finished games</b> to grade plays
      and score the predictions. Units are 1u flat at the logged DraftKings price.</p>
+  <h4>Player props: how the numbers are built</h4>
+  <p>Each player's shots, points and goals per minute, pulled toward players with <b>similar ice time</b> (a fourth-liner is compared with
+     fourth-liners, not with the average forward), times his ice time and the matchup. Shots use a wider bell than goals because a player's
+     shot count swings a lot game to game. <b>One-sided</b> props — every anytime-goal prop, where DraftKings only posts "yes" — stay off the
+     board because its cut can't be stripped out honestly; they're listed in a collapsed section and still tracked.</p>
   <h4>Automatic predictions</h4>
   <p>A GitHub Action runs this page's own model at about 3:30 and 6:30 PM ET and saves every game's predictions — normal model,
      model + penalties, DraftKings and the tile leans. Each morning it grades finished games and logged plays. Free: it only reads
