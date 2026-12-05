@@ -1,160 +1,550 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d10">
-<title>Hockey Model</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>NHL Slate</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+
 :root{
-  --bg:#0b0d10; --card:#15181d; --card2:#1c2027; --line:#262b33;
-  --text:#f2f4f7; --muted:#9aa3ad; --dim:#6b737d;
-  --accent:#5ac8fa; --accent-soft:rgba(90,200,250,.14);
-  --good:#30d158; --bad:#ff453a; --warn:#ffd60a;
-  --r:12px; --r2:16px;
+  --bg:#000;--bg2:#1c1c1e;--bg3:#2c2c2e;--bg4:#3a3a3c;--bg5:#48484a;
+  --b1:#3a3a3c;--b2:#48484a;
+  --t:#f5f5f7;--t2:#ebebf5bf;--t3:#ebebf599;
+  --g:#ff9f0a;--gd:rgba(255,159,10,.15);
+  --r:#ff453a;--rd:rgba(255,69,58,.15);
+  --bl:#0a84ff;--bld:rgba(10,132,255,.15);
+  --y:#ffd60a;--yd:rgba(255,214,10,.15);
+  --gr:#30d158;--grd:rgba(48,209,88,.15);
+  --pu:#bf5af2;--pud:rgba(191,90,242,.15);
+  --fd:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',sans-serif;
+  --fb:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;
+  --fm:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;
+  --fc:'Barlow Condensed','SF Pro Display',-apple-system,sans-serif;
+  --r1:10px;--r2:16px;--r3:20px;
 }
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text)}
-body{font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:40px}
-.num{font-variant-numeric:tabular-nums}
-button{font:inherit;color:inherit;cursor:pointer}
-header{position:sticky;top:0;z-index:10;background:rgba(11,13,16,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.bar{max-width:1100px;margin:0 auto;padding:14px 18px 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.brand{font-weight:700;font-size:20px;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:8px}
-.brand .dot{width:12px;height:12px;border-radius:50%;background:var(--accent)}
-.btn{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:15px;font-weight:600}
-.btn:hover{border-color:var(--accent)}
-.btn.primary{background:var(--accent);color:#04121a;border-color:var(--accent)}
-.btn:disabled{opacity:.5;cursor:default}
-.tabs{max-width:1100px;margin:0 auto;padding:0 18px 10px;display:flex;gap:6px}
-.tab{background:none;border:none;padding:8px 14px;border-radius:999px;font-weight:600;color:var(--muted);font-size:16px}
-.tab.on{background:var(--accent-soft);color:var(--accent)}
-main{max-width:1100px;margin:0 auto;padding:18px}
-.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.muted{color:var(--muted)} .dim{color:var(--dim)} .small{font-size:15px}
-.h1{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:0}
-.h2{font-size:19px;font-weight:700;margin:22px 0 10px}
-.info{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--accent);font-weight:700;font-size:14px;padding:0;line-height:24px}
-.banner{border-radius:var(--r);padding:12px 14px;margin-bottom:14px;font-size:15px}
-.banner.bad{background:rgba(255,69,58,.12);border:1px solid rgba(255,69,58,.4)}
-.banner.warn{background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.35)}
-.banner.note{background:var(--accent-soft);border:1px solid rgba(90,200,250,.35)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
-.card.click{cursor:pointer;transition:border-color .15s}
-.card.click:hover{border-color:var(--accent)}
-.teamrow{display:flex;align-items:center;gap:10px;margin:4px 0}
-.logo{width:34px;height:34px;object-fit:contain;flex:none}
-.fallback{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--card2);font-size:12px;font-weight:700;flex:none}
-.tname{font-weight:700;font-size:18px}
-.proj{margin-left:auto;font-size:18px;font-weight:700}
-.wpbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--card2);margin:12px 0 6px}
-.wpbar span:first-child{background:var(--accent)} .wpbar span:last-child{background:#3a414b}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chip{font-size:14px;padding:4px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.chip.edge{border-color:rgba(48,209,88,.5);color:var(--good);font-weight:600}
-.chip.warn{border-color:rgba(255,214,10,.45);color:var(--warn)}
-.chip.bad{border-color:rgba(255,69,58,.5);color:var(--bad)}
-.chip.acc{border-color:rgba(90,200,250,.5);color:var(--accent)}
-.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}
-.tile{border-radius:8px;padding:5px 2px;text-align:center;font-size:13px;font-weight:700}
-.tile small{display:block;font-weight:500;font-size:11px;opacity:.8}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{color:var(--muted);font-weight:600;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:14px}
-td{padding:9px 6px;border-bottom:1px solid var(--line)}
-td.r,th.r{text-align:right}
-.pos{color:var(--good)} .neg{color:var(--bad)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:30px 12px}
-.sheet{background:var(--bg);border:1px solid var(--line);border-radius:20px;max-width:860px;width:100%;padding:20px}
-.sheet.small{max-width:440px}
-.x{margin-left:auto}
-.why{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.why ul{margin:6px 0 0;padding-left:18px} .why li{margin:4px 0;font-size:15px}
-select{font:inherit;font-size:15px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
-.heat td{text-align:center;padding:6px 4px}
-.heat td:first-child{text-align:left}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:130px}
-.stat b{display:block;font-size:22px}
-footer{max-width:1100px;margin:30px auto 0;padding:0 18px;color:var(--dim);font-size:13px}
-@media (max-width:640px){.why{grid-template-columns:1fr}.brand{font-size:18px}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--t);font-family:var(--fb);font-size:16px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+     padding-bottom:env(safe-area-inset-bottom)}
+button,select,input{font-family:var(--fb);color:var(--t)}
+
+.hdr{position:sticky;top:0;z-index:60;background:rgba(0,0,0,.86);
+     backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+     border-bottom:2px solid var(--g);padding:12px 20px 0}
+.hdr-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.logo{font-family:var(--fd);font-size:24px;font-weight:800;letter-spacing:-.5px;color:var(--g)}
+.logo span{color:var(--t);font-weight:300}
+.spacer{flex:1}
+.btn{background:var(--bg3);border:1px solid var(--b1);border-radius:var(--r1);
+     padding:8px 14px;min-height:38px;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--bg4)}
+.btn.on{background:var(--gd);border-color:var(--g);color:var(--g)}
+.btn.pull{background:var(--gd);border-color:var(--g);color:var(--g)}
+.btn:disabled{opacity:.45;cursor:default}
+.wk{display:flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--b1);
+    border-radius:var(--r1);padding:3px 4px}
+.wk button{background:none;border:none;font-size:19px;padding:4px 10px;min-height:34px;cursor:pointer;color:var(--t2);border-radius:6px}
+.wk button:hover{background:var(--bg4);color:var(--t)}
+.wk .lbl{font-family:var(--fc);font-size:19px;font-weight:700;letter-spacing:.3px;min-width:72px;text-align:center}
+
+.tabs{display:flex;gap:2px;margin-top:9px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;padding:11px 16px;
+     font-size:16px;font-weight:600;color:var(--t3);cursor:pointer}
+.tab:hover{color:var(--t2)}
+.tab.on{color:var(--g);border-bottom-color:var(--g);border-bottom-width:3px}
+
+.ctrl{display:flex;align-items:center;gap:16px 20px;flex-wrap:wrap;padding:12px 20px;
+      border-bottom:1px solid var(--b1);background:var(--bg2)}
+.sl{display:flex;align-items:center;gap:8px;min-width:190px}
+.sl label{font-size:12.5px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;flex:1;height:3px;border-radius:2px;background:var(--bg4);outline:none;min-width:70px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+     background:var(--g);cursor:pointer;border:2px solid #000}
+.sl .val{font-family:var(--fm);font-size:14px;color:var(--g);min-width:38px;text-align:right}
+select{background:var(--bg3);border:1px solid var(--b1);border-radius:var(--r1);padding:8px 10px;min-height:38px;font-size:15px;font-weight:600}
+.fchips{display:flex;gap:5px;flex-wrap:wrap}
+.fchip{background:var(--bg3);border:1px solid var(--b1);border-radius:999px;padding:7px 13px;
+       font-size:14px;font-weight:600;color:var(--t3);cursor:pointer}
+.fchip.on{background:var(--gd);border-color:var(--g);color:var(--g)}
+
+.status{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;padding:9px 20px;
+        font-size:13.5px;color:var(--t3);border-bottom:1px solid var(--b1)}
+.conf-bar{display:inline-block;width:60px;height:4px;border-radius:2px;background:var(--bg4);overflow:hidden;vertical-align:middle}
+.conf-fill{display:block;height:100%;background:var(--g);border-radius:2px}
+.stale{color:var(--y)}
+
+.main{padding:18px 20px 60px;max-width:1240px;margin:0 auto}
+@media(max-width:600px){.main{padding:14px 14px 50px}.hdr{padding:10px 14px 0}.ctrl,.status{padding-left:14px;padding-right:14px}.tab{padding:10px 11px}}
+
+/* ---------- edge rows ---------- */
+.erow{display:flex;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--b1);
+      border-left:3px solid var(--b2);border-radius:var(--r2);padding:14px 16px;margin-bottom:9px;cursor:pointer}
+.erow:hover{border-color:var(--g)}
+.erow.over{border-left-color:var(--gr)}
+.erow.under{border-left-color:var(--r)}
+.e-main{flex:1;min-width:0}
+.e-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.e-name{font-family:var(--fd);font-size:18px;font-weight:700;letter-spacing:-.2px}
+.e-mkt{font-size:13.5px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px}
+.e-dir{font-family:var(--fm);font-size:14px;font-weight:600;padding:1px 7px;border-radius:5px}
+.e-dir.over{background:var(--grd);color:var(--gr)}
+.e-dir.under{background:var(--rd);color:var(--r)}
+.e-sub{font-family:var(--fm);font-size:14px;color:var(--t2);margin-top:5px;line-height:1.5}
+.e-sub b{color:var(--t)}
+.e-num{text-align:right;flex-shrink:0}
+.e-ev{font-family:var(--fc);font-size:28px;font-weight:600;line-height:1}
+.e-pts{font-family:var(--fm);font-size:13px;color:var(--t3);margin-top:3px}
+.glink{color:var(--g);cursor:pointer;border-bottom:1px dotted var(--g)}
+.glink:hover{color:var(--t)}
+.card-go{margin-left:auto;font-size:13px;font-weight:600;color:var(--g);white-space:nowrap}
+.bdgs{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.bdg{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--bg4);
+     color:var(--t2);letter-spacing:.4px;text-transform:uppercase}
+.bdg.warn{background:var(--yd);color:var(--y);border:none;padding:3px 8px;font-size:12px;line-height:normal}
+.bdg.bad{background:var(--rd);color:var(--r)}
+.bdg.info{background:var(--bld);color:var(--bl)}
+.bestp{color:var(--t3)}
+.lnote{color:var(--y)}
+.mkt td small{color:var(--t3);font-size:12px}
+
+.sechead{font-size:13px;text-transform:uppercase;letter-spacing:.9px;color:var(--t3);
+         font-weight:700;margin:20px 0 9px}
+.empty{text-align:center;padding:48px 20px;color:var(--t3);font-size:15px;line-height:1.7}
+.empty b{color:var(--t2)}
+
+/* ---------- slate cards ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.card{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:16px;cursor:pointer}
+.card:hover{border-color:var(--g)}
+.c-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.matchup{font-family:var(--fc);font-size:30px;font-weight:700;letter-spacing:.2px;line-height:1;display:flex;align-items:center;gap:6px}
+.matchup .at{color:var(--t3);font-weight:400;margin:0 3px}
+.kick{font-size:14px;color:var(--t2);margin-top:5px;font-family:var(--fm)}
+.comp{margin-left:auto;text-align:right}
+.comp-v{font-family:var(--fc);font-size:32px;font-weight:600;line-height:1}
+.comp-l{font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:.6px;margin-top:3px}
+.lines{display:flex;gap:8px;margin-bottom:10px}
+.line{flex:1;background:var(--bg3);border-radius:var(--r1);padding:8px;text-align:center}
+.line .k{font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px}
+.line .v{font-family:var(--fc);font-size:21px;font-weight:700;margin-top:1px;letter-spacing:.2px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.tm{background:var(--bg3);border-radius:var(--r1);padding:10px 12px;border-left:2px solid var(--b2)}
+.tm.hot{border-left-color:var(--g)}
+.tm-n{font-family:var(--fc);font-size:22px;font-weight:700;letter-spacing:.2px;margin-bottom:5px;display:flex;justify-content:space-between;align-items:baseline}
+.tm-n .pts{font-family:var(--fc);font-size:24px;color:var(--g);font-weight:700}
+.tm-r{display:flex;justify-content:space-between;font-size:14px;color:var(--t2);font-family:var(--fm);line-height:1.7}
+.tm-r span:first-child{color:var(--t3)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--bg4);
+      color:var(--t2);text-transform:uppercase;letter-spacing:.4px}
+.chip.w{background:var(--bld);color:var(--bl)}
+.chip.d{background:var(--yd);color:var(--y)}
+.chip.a{background:var(--rd);color:var(--r)}
+.chip.g{background:var(--grd);color:var(--gr)}
+.chip.o{background:var(--gd);color:var(--g)}
+
+/* ---------- panels ---------- */
+.detail{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);
+        display:none;align-items:flex-end;justify-content:center}
+.detail.open{display:flex}
+.dpanel{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r3) var(--r3) 0 0;
+        width:100%;max-width:860px;max-height:92vh;overflow-y:auto;padding:20px 20px 48px}
+@media(min-width:720px){.detail{align-items:center}.dpanel{border-radius:var(--r3);max-height:86vh}}
+.dhead{display:flex;align-items:center;gap:10px;margin-bottom:16px;position:sticky;top:-20px;
+       background:var(--bg2);padding:4px 0 10px;border-bottom:1px solid var(--b1)}
+.dhead h2{font-family:var(--fd);font-size:22px;margin:0;font-weight:700;letter-spacing:-.3px}
+.sec{margin-bottom:20px}
+.sec h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin:0 0 8px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-family:var(--fm);font-size:14px}
+th{text-align:right;font-weight:600;color:var(--t3);padding:7px 8px;border-bottom:1px solid var(--b1);font-size:12.5px}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px;border-bottom:1px solid rgba(58,58,60,.5);color:var(--t2);text-align:right}
+td.hl{color:var(--g);font-weight:600}
+.note{font-size:15px;color:var(--t2);line-height:1.6;font-family:var(--fb)}
+.warn{background:var(--rd);border:1px solid var(--r);border-radius:var(--r1);padding:9px 11px;
+      font-size:14px;color:var(--t2);line-height:1.5}
+.warn b{color:var(--r)}
+.modal{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);
+       display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.mpanel{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r3);
+        max-width:680px;width:100%;max-height:86vh;overflow-y:auto;padding:22px}
+.mpanel h2{font-family:var(--fd);font-size:24px;margin:0 0 4px}
+.mpanel h4{font-size:16px;margin:20px 0 6px;color:var(--g);letter-spacing:.3px}
+.mpanel p,.mpanel li{font-size:15px;color:var(--t2);line-height:1.6;margin:5px 0}
+.mpanel code{font-family:var(--fm);font-size:13.5px;background:var(--bg3);padding:1px 5px;border-radius:4px;color:var(--g)}
+.inp{width:100%;background:var(--bg3);border:1px solid var(--b1);border-radius:var(--r1);
+     padding:8px 10px;font-family:var(--fm);font-size:14px;margin-top:6px}
+textarea.inp{height:300px;resize:vertical;line-height:1.55}
+.gpage{max-width:980px;margin:0 auto}
+.gback{background:none;border:none;color:var(--g);font-size:16px;font-weight:600;cursor:pointer;padding:4px 0;margin-bottom:8px}
+.ghead{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.ghead h1{font-family:var(--fc);font-size:46px;font-weight:700;letter-spacing:.2px;margin:0;line-height:1}
+.ghead h1 .at{color:var(--t3);font-weight:400;margin:0 4px}
+.gsub{font-family:var(--fm);font-size:14px;color:var(--t2);margin-top:3px}
+.gbox{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:16px;margin-bottom:12px}
+.wxline{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-family:var(--fm);font-size:15px}
+.wxline.hit{border-color:var(--bl)}
+details.gx{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);margin-bottom:12px}
+details.gx>summary{list-style:none;cursor:pointer;padding:16px;min-height:52px;display:flex;align-items:center;gap:8px;
+  font-size:13.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--t2)}
+details.gx>summary::-webkit-details-marker{display:none}
+details.gx>summary .sm{text-transform:none;letter-spacing:0;font-weight:500;color:var(--t3);font-size:14px}
+details.gx>summary .cv{margin-left:auto;color:var(--t3);transition:transform .15s}
+details.gx[open]>summary .cv{transform:rotate(90deg)}
+.gxb{padding:0 16px 16px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.mc{background:var(--bg3);border-radius:var(--r1);padding:12px 12px 9px}
+.mc-h{display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px}
+.mc-f{display:flex;justify-content:space-between;font-family:var(--fm);font-size:13px;color:var(--t2);margin-top:2px}
+.mc-r{font-family:var(--fm);font-size:13px;color:var(--t3);min-height:14px;margin-top:2px}
+.mc svg circle{cursor:pointer}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--t2);margin-bottom:9px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.irow,.prow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(58,58,60,.5);font-size:15px}
+.uh{display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:4px 10px;margin:2px 0 10px;font-size:13.5px}
+.uh .ul{color:var(--t3);font-weight:600}
+.uh .ub{height:6px;border-radius:3px;background:var(--bg5);overflow:hidden}
+.uh .ub i{display:block;height:100%;border-radius:3px;min-width:0}
+.uh .uv{color:var(--t2);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.uh .uv.off{color:var(--t3)}
+.qbc{font-size:13.5px;line-height:1.45;margin:0 0 8px;padding:6px 9px;border-radius:8px;background:var(--rd);color:var(--t)}
+.irow:last-child,.prow:last-child{border-bottom:none}
+.prow{cursor:pointer}.prow:hover{background:var(--bg3)}
+.st{font-size:12px;font-weight:700;padding:3px 7px;border-radius:6px;letter-spacing:.4px;min-width:34px;text-align:center}
+.st.out{background:var(--rd);color:var(--r)}.st.q{background:var(--yd);color:var(--y)}
+.st.dnp{background:rgba(255,159,10,.14);color:var(--g)}.st.lp{background:var(--bg2);color:var(--t2);border:1px solid var(--b1)}
+.st.rest{background:var(--bg2);color:var(--t3);border:1px solid var(--b1)}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--bg4);
+      border-top-color:var(--g);border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+
+/* ---------- record ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:14px 16px}
+.tile .tl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--t3)}
+.tile .tv{font-family:var(--fc);font-size:34px;font-weight:700;margin-top:6px;line-height:1}
+.tile .ts{font-family:var(--fm);font-size:13px;color:var(--t2);margin-top:4px}
+.rtbl{width:100%;border-collapse:collapse;font-family:var(--fm);font-size:14px}
+.rtbl th{font-family:var(--fb);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+         color:var(--t3);text-align:right;padding:10px 10px;border-bottom:1px solid var(--b1)}
+.rtbl td{text-align:right;padding:10px;border-bottom:1px solid var(--bg3);white-space:nowrap}
+.rtbl th:first-child,.rtbl td:first-child{text-align:left}
+.rtbl td.nm{font-family:var(--fb);font-weight:600;white-space:normal}
+.rwrap{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);overflow-x:auto}
+.res{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;letter-spacing:.4px;text-transform:uppercase}
+.res.win{background:var(--grd);color:var(--gr)}.res.loss{background:var(--rd);color:var(--r)}
+.res.push,.res.void{background:var(--bg4);color:var(--t2)}.res.pending{background:var(--bg3);color:var(--t3)}
+.betbtn.on{background:var(--gd);border-color:var(--g);color:var(--g)}
+.star{color:var(--g)}
+
+/* ---------- team ratings ---------- */
+.up{color:var(--gr)}.dn{color:var(--r)}.flat{color:var(--t3)}
+.tb{position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:50%;
+    background:rgba(242,242,247,.94);overflow:hidden;vertical-align:middle}
+.tb img{width:82%;height:82%;object-fit:contain}
+.tb b{display:none;font-family:var(--fc);font-weight:700;color:#fff;letter-spacing:.2px;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.tb.noimg{background:var(--tc);box-shadow:inset 0 0 0 2px var(--tc2)}
+.tb.noimg b{display:block}
+/* card matchup tiles */
+.mstrip{margin-bottom:12px;cursor:pointer;border-radius:var(--r1)}
+.mhead{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--t3)}
+.mkey{margin-left:auto;display:flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-weight:500;font-size:12px}
+.mkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:6px}
+.mgrid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mcell{border:1.5px solid transparent;border-radius:var(--r1);padding:8px 10px;min-width:0}
+.mstrip:hover .mcell{filter:brightness(1.12)}
+.mcell.hi{border-color:#f5f5f7}
+.mcell .k{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0;white-space:nowrap}
+.mcell .k b{font-family:var(--fc);font-size:18px;font-weight:700;letter-spacing:.2px}
+.mcell .r{font-size:12.5px;color:rgba(245,245,247,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.mcell .big{font-family:var(--fc);font-size:30px;font-weight:700;line-height:1;margin-top:2px}
+.mcell .d{font-size:13px;font-weight:700}
+@media (max-width:560px){.mtbl .ypp{display:none}}
+.mcell .big.rk{font-size:27px;white-space:nowrap}.mcell .big.rk small{font-size:15px;font-weight:600;opacity:.75;margin:0 2px}
+.rkwin{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:-4px 0 16px}
+.rkwin .wl{font-size:12.5px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.6px}
+.rkwin .wn{font-size:13px;color:var(--t3)}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.mxbar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-bottom:12px;color:var(--t2);font-size:14px}
+.mxbar .mkey{margin-left:auto}
+.mxrow{display:grid;grid-template-columns:230px 1fr;gap:14px;align-items:stretch;background:var(--bg2);border:1px solid var(--b1);
+  border-radius:var(--r2);padding:12px;margin-bottom:10px;cursor:pointer}
+.mxrow:hover{border-color:var(--b2)}
+.mxt{display:flex;align-items:center;gap:6px;font-family:var(--fc);font-size:21px;font-weight:700}
+.mxt .at{color:var(--t3);font-size:16px;margin:0 2px}
+.mxs{font-size:13px;color:var(--t3);margin-top:4px;display:flex;flex-direction:column;gap:3px}
+.mxb{color:var(--t2);margin-top:5px}.mxb b{color:var(--g);font-size:15px}
+.mxc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mxf{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.mxf span{font-size:12px;font-weight:600;padding:1px 6px;border-radius:6px;background:rgba(0,0,0,.45);color:#ffd4d1;white-space:nowrap}
+@media (max-width:760px){.mxrow{grid-template-columns:1fr;gap:10px}.mxc{grid-template-columns:1fr 1fr}.mxbar .mkey{margin-left:0}
+  .mxg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mxt{font-size:19px}
+  .mxs{flex-direction:row;gap:0;margin:0;white-space:nowrap}.mxs>span+span::before{content:"·";margin:0 5px}.mxb{margin:0}
+  .mcell .big.rk{font-size:22px}.mcell .big.rk small{font-size:13px;margin:0 1px}}
+.mtbl td.hi{color:var(--g);font-weight:600}
+.mtbl tr.hi td{background:var(--gd)}
+.mtbl td,.mtbl th{vertical-align:middle}
+.mtbl td:first-child{white-space:nowrap}
+td.u small{display:block;font-size:12.5px;color:var(--t3);font-weight:400}
+/* tab header */
+.rkpage{max-width:1120px;margin:0 auto}
+.rkhead{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
+.rkt{font-family:var(--fc);font-size:46px;font-weight:700;letter-spacing:.3px;margin:0;line-height:1}
+.rks{font-size:16px;color:var(--t2);margin-top:6px}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--b1);border-radius:999px;padding:3px}
+.seg button{background:none;border:none;border-radius:999px;padding:8px 16px;min-height:36px;font-size:15px;font-weight:600;color:var(--t2);cursor:pointer}
+.seg button.on{background:var(--g);color:#000}
+.rkh{background:none;border:none;padding:4px 0;font:inherit;color:inherit;cursor:pointer;text-transform:inherit;letter-spacing:inherit;text-align:inherit}
+.rkh.on{color:var(--g)}
+/* grid view */
+.hkey{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--t2);margin-bottom:12px}
+.hkey i{display:inline-block;width:160px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(255,159,10,.9),var(--bg3) 50%,rgba(10,132,255,.8))}
+.hkey em{font-style:normal;color:var(--t3);margin-left:auto}
+.hg{display:grid;grid-template-columns:36px 120px repeat(4,minmax(0,1fr)) 110px;gap:7px;align-items:center}
+.hg-h{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--t3);padding:0 4px 8px}
+.hg-h .sm{display:none}
+.hg-r{padding:0 4px;margin-bottom:6px;border-radius:var(--r1);cursor:pointer}
+.hg-r:hover .hc,.hg-r:focus-visible .hc{filter:brightness(1.15)}
+.hg-r:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.hn{font-family:var(--fc);font-size:20px;font-weight:600;color:var(--t3)}
+.ht{display:flex;align-items:center;gap:9px;font-family:var(--fc);font-size:26px;font-weight:700;letter-spacing:.3px}
+.hc{height:44px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border:1.5px solid transparent}
+.hc b{font-family:var(--fc);font-size:24px;font-weight:700}
+.hc span{font-size:13.5px;font-weight:600;color:rgba(245,245,247,.82)}
+.hc.ov{background:var(--bg2)}
+@media(max-width:700px){
+  .hg{grid-template-columns:22px 62px repeat(4,minmax(0,1fr)) 48px;gap:4px}
+  .hg-h .lg{display:none}.hg-h .sm{display:inline}.hg-h{font-size:11px;letter-spacing:0}.hg-h .rkh{white-space:nowrap}
+  .ht .ab{display:none}.hn{font-size:16px}
+  .hc{height:40px;padding:0;justify-content:center}.hc span{display:none}.hc b{font-size:19px}
+  .hkey em{margin-left:0}.rkt{font-size:38px}
+}
+/* table view */
+.rk2 th{vertical-align:bottom}
+.rk2 th.grp{text-align:center;border-bottom:1px solid var(--b2)}
+.rk2 tr.sub th{padding-top:6px}
+.rk2 tr[data-team]{cursor:pointer}
+.rk2 tr[data-team]:hover td{background:var(--bg3)}
+.rk2 td.n{color:var(--t3)}
+.rk2 td.nm .ht{font-size:22px}
+.tc{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.tc b{font-size:16px;min-width:46px;text-align:right}
+.tc small{font-size:12.5px;color:var(--t3);min-width:34px;text-align:right}
+.tbar{width:48px;height:5px;border-radius:3px;background:var(--bg4);overflow:hidden}
+.tbar i{display:block;height:5px;border-radius:3px}
+/* cards view */
+.gkey{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg2);border-radius:var(--r2);padding:12px 14px;margin-bottom:14px;font-size:13.5px;color:var(--t2)}
+.gkey span{display:inline-flex;align-items:center;gap:6px;background:var(--bg3);border-radius:999px;padding:4px 10px 4px 5px}
+.gkey b{color:#000;border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:800}
+.gkey em{font-style:normal;color:var(--t3);flex-basis:100%}
+.scgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.sc{background:var(--bg2);border:1px solid var(--b1);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:9px;cursor:pointer}
+.sc:hover,.sc:focus-visible{border-color:var(--g);outline:none}
+.sch{display:flex;align-items:center;gap:10px}
+.scn{font-family:var(--fc);font-size:28px;font-weight:700;line-height:1}
+.sco{font-size:13px;color:var(--t3);font-weight:600;margin-top:2px}
+.scb{font-size:14.5px;font-weight:600;color:var(--t);min-height:20px}
+.scr{display:grid;grid-template-columns:56px minmax(0,1fr) 54px;gap:8px;align-items:center}
+.scr span{font-size:13px;font-weight:700;color:var(--t2)}
+.scr b{font-size:12px;font-weight:800;color:#000;border-radius:999px;padding:2px 0;text-align:center}
+.dv{position:relative;height:10px;background:var(--bg3);border-radius:999px}
+.dv i{position:absolute;top:0;height:10px;border-radius:999px}
+.dv i.mid{left:50%;top:-2px;width:2px;height:14px;background:var(--bg5);border-radius:0}
+
+/* cheat sheet */
+details.cs{grid-column:1/-1;background:var(--bg3);border-radius:var(--r1);cursor:default}
+details.cs>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;font-size:14px;font-weight:700;color:var(--g)}
+details.cs>summary::-webkit-details-marker{display:none}
+details.cs>summary .cv{margin-left:auto;color:var(--t3);transition:transform .15s}
+details.cs[open]>summary .cv{transform:rotate(90deg)}
+.cs-c{white-space:nowrap;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--gd);color:var(--g)}
+details.cs .cs-b{padding:0 12px 12px}
+.cs-t{margin-top:10px}.cs-t:first-child{margin-top:0}
+.cs-h{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13.5px;color:var(--t2);margin-bottom:4px}
+.cs-h b{font-family:var(--fc);font-size:18px;color:var(--t);letter-spacing:.2px}
+.cs-up{color:var(--g);font-weight:700}.cs-dn{color:#64b0ff;font-weight:700}
+.cs-f{font-size:12px;font-weight:600;padding:1px 6px;border-radius:6px;background:var(--rd);color:#ffd4d1}
+.cs-l{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"n n" "d p" "v v";align-items:center;gap:3px 10px;
+      padding:9px 10px;border-radius:9px;background:var(--bg2);margin-top:5px;font-size:14px}
+.cs-l[data-cs]{cursor:pointer}.cs-l[data-cs]:hover{outline:1px solid var(--b2)}
+.cs-l>.cs-n{grid-area:n;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-l .cs-m{color:var(--t3);font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;font-weight:600;margin-left:4px}
+.cs-l>.e-dir{grid-area:d;white-space:nowrap}
+.cs-l>.cs-p{grid-area:p;font-size:14px;white-space:nowrap;text-align:right}
+.cs-v{grid-area:v;font-size:12.5px;font-weight:700}
+.cs-v.ag{color:var(--gr)}.cs-v.nu{color:var(--t2)}.cs-v.none{color:var(--t3);font-weight:500}.cs-v.dis{color:var(--r)}.cs-v.nm{color:var(--t3);font-weight:500}
+.cs-v.flip b{color:var(--gr);font-weight:700}
+.cs-l.dis,.cs-l.nm,.cs-l.none{opacity:.55}.cs-l.ag,.cs-l.flip{box-shadow:inset 3px 0 0 var(--gr)}
+.cs-c.ok{background:var(--grd);color:var(--gr)}.cs-c.none{background:var(--bg4);color:var(--t3)}
+.cs-sum{font-size:14px;line-height:1.45;padding:9px 11px;border-radius:9px;background:var(--bg2);color:var(--t2);margin-bottom:10px}
+.cs-sum.ok{background:var(--grd);color:var(--t)}
+.cs-l.off{grid-template-areas:"n p";grid-template-columns:minmax(0,1fr) auto;color:var(--t3)}
+.cs-l.off>.cs-p{grid-area:p}
+.cs-note{font-size:12.5px;color:var(--t3);line-height:1.5;margin-top:10px}
+@media(min-width:761px){.cs-l{grid-template-columns:minmax(0,1fr) auto 190px 210px;grid-template-areas:"n d p v"}.cs-v{text-align:right}}
+
+.hbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.btn.bm{border-color:var(--b2)}
+@media(max-width:600px){.hbtns{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .hbtns .btn{font-size:14px;padding:7px 6px;min-height:40px}}
+textarea{color:var(--t)}
+/* rundown */
+.rd{max-height:58vh;overflow-y:auto;background:var(--bg);border:1px solid var(--b1);border-radius:var(--r1);padding:6px 14px}
+.rd-meta{font-size:13.5px;color:var(--t3);padding:8px 0;border-bottom:1px solid var(--b1)}
+.rd-cal{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0;border-bottom:1px solid var(--b1)}
+.rd-cal span{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--bg3);color:var(--t2)}
+.rd-cal span.bad{background:var(--rd);color:var(--r)}
+.rd-p{display:grid;grid-template-columns:100px 1fr;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--bg3)}
+.rd-ev{font-family:var(--fc);font-size:25px;font-weight:700;line-height:1;grid-row:span 3}
+.rd-t{font-size:16px;color:var(--t)}.rd-t b{font-weight:700}
+.rd-s{font-size:13.5px;color:var(--t2);line-height:1.45}
+.rd-f{font-size:12.5px;color:var(--y)}
+.rd-h{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--t3);margin:16px 0 6px}
+.rd-g{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--bg3);font-size:14px}
+.rd-g b{font-family:var(--fc);font-size:18px}.rd-g .x{color:var(--t3);text-align:right}
+.rd-g .tl{grid-column:1/-1;color:var(--t2);font-size:13px}
+/* weather scale */
+.wxline{border-left:4px solid var(--wc,var(--b1))}
+.wxbar{flex:1 1 120px;max-width:160px;height:6px;border-radius:3px;background:linear-gradient(90deg,#0a84ff,#ff9f0a 50%,#ff453a);position:relative}
+.wxbar i{position:absolute;top:-3px;width:4px;height:12px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #000}
+/* bet maker */
+.bmc{display:flex;flex-direction:column;gap:14px;margin-bottom:16px}
+.bmrow{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.bmrow .lb{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--t3);min-width:86px}
+.bmsl{flex:1;display:flex;align-items:center;gap:10px;min-width:240px}
+.bmsl small{font-size:13px;color:var(--t3);white-space:nowrap}
+.bmlegs{font-family:var(--fc);font-size:26px;font-weight:700;color:var(--g);min-width:84px;text-align:right}
+.tgl{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:14.5px;color:var(--t2)}
+.tgl input{display:none}.tgl i{flex-shrink:0;width:42px;height:25px;border-radius:999px;background:var(--bg4);position:relative;transition:background .15s}
+.tgl i::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:left .15s}
+.tgl input:checked+i{background:var(--g)}.tgl input:checked+i::after{left:20px}
+.bmsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.bmsum .tv{font-size:27px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tgl span{display:block}
+.bmleg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:11px 12px;border-radius:var(--r1);background:var(--bg3);margin-bottom:6px;cursor:pointer}
+.bmleg:hover{outline:1px solid var(--b2)}
+.bmleg .n{font-weight:600;font-size:15.5px}.bmleg .n small{color:var(--t3);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;margin-left:5px}
+.bmleg .pr{font-family:var(--fc);font-size:21px;font-weight:700;text-align:right}
+.bmleg .s{grid-column:1/-1;font-size:13px;color:var(--t2)}
+.bmwarn{font-size:14px;line-height:1.5;padding:10px 12px;border-radius:var(--r1);background:var(--yd);color:var(--t);margin-bottom:12px}
+.bmwarn.hot{background:var(--rd)}
+
+/* ---------- hockey additions ---------- */
+.hg{grid-template-columns:36px 110px repeat(6,minmax(0,1fr)) 124px}
+.mxf span{white-space:normal}
+@media(max-width:760px){.hg{grid-template-columns:22px 52px repeat(6,minmax(0,1fr)) 44px;gap:3px}.hc b{font-size:16px}}
+.gchip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--bld);color:var(--bl);white-space:nowrap}
+.gchip.bk{background:var(--yd);color:var(--y)}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}
+.hbox{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:14px 16px}
+.hbox h5{margin:0 0 8px;font-size:12.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--t3)}
+.hrow{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;padding:5px 0;border-bottom:1px solid var(--bg3)}
+.hrow:last-child{border-bottom:none}.hrow b{font-family:var(--fc);font-size:19px}
+.hrow.best b{color:var(--gr)}
+.tier{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px}
+.tier.ins{background:var(--rd);color:var(--r)}.tier.pro{background:var(--yd);color:var(--y)}.tier.ok{background:var(--grd);color:var(--gr)}
+.gsel{width:100%;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--g);padding:10px 16px;border-radius:999px;z-index:120;font-size:15px}
+.toast.bad{border-color:var(--r)}
 </style>
 </head>
 <body>
-<header>
-  <div class="bar">
-    <div class="brand"><span class="dot"></span>Hockey Model</div>
-    <button class="btn" id="pullLines">Pull lines</button>
-    <button class="btn" id="pullProps">Pull props</button>
+
+<div class="hdr">
+  <div class="hdr-top">
+    <div class="logo">NHL <span>Slate</span></div><span style="font-family:var(--fm);font-size:12px;color:var(--t3);align-self:flex-end;padding-bottom:3px">v1.1</span>
+    <div class="wk"><button id="dPrev">‹</button><div class="lbl" id="dLbl">—</div><button id="dNext">›</button></div>
+    <div class="spacer"></div>
+    <div class="hbtns">
+      <button class="btn pull" id="bLines" title="Fetch tonight's game lines (spends API credits)">↓ Pull lines</button>
+      <button class="btn pull" id="bProps" title="Fetch tonight's player props (spends API credits)">↓ Pull props</button>
+      <button class="btn" id="bGuide" title="How the model works">? Guide</button>
+      <button class="btn" id="bRefresh" title="Reload all data (free)">↺ Refresh</button>
+    </div>
   </div>
   <div class="tabs">
+    <button class="tab" data-tab="edges">Edges</button>
     <button class="tab on" data-tab="slate">Slate</button>
     <button class="tab" data-tab="ratings">Team Ratings</button>
     <button class="tab" data-tab="record">Record</button>
   </div>
-</header>
-<main id="main"><p class="muted">Loading…</p></main>
-<footer>Shot and expected-goals data from <a href="https://moneypuck.com" style="color:var(--muted)">MoneyPuck.com</a>. Schedules and results from the NHL. For entertainment; not betting advice.</footer>
-<div id="modalRoot"></div>
-<div id="sheetRoot"></div>
+</div>
+
+<div class="ctrl" id="ctrlEdges" style="display:none">
+  <div class="sl"><label>Min EV</label><input type="range" id="minev" min="0" max="15" value="3" step="0.5"><div class="val" id="minevV">+3.0%</div></div>
+  <label class="tgl" title="Off = picks come from the normal model. On = picks come from the model + penalty adjustment."><input type="checkbox" id="usePen"><i></i><span>Use penalties in picks</span></label>
+</div>
+
+<div class="status" id="status"><span class="spin"></span> loading…</div>
+<div class="main" id="main"></div>
+
+<div class="detail" id="detail"><div class="dpanel" id="dpanel"></div></div>
+<div class="modal" id="modal"><div class="mpanel" id="mpanel"></div></div>
 
 <script>
 "use strict";
-// ============================================================= config
-const CFG = {
-  WORKER: "https://nhl-data.billywitchdoctordfs.workers.dev",
-  DATA: "./data/",
-};
+/* ===================================================================== */
+const CFG = { WORKER: "https://nhl-data.billywitchdoctordfs.workers.dev", DATA: "./data/" };
 
-// Model constants -- human decisions, not fitted to a backtest.
+/* Model constants: human decisions, not fitted to a backtest. */
 const M = {
   K_TEAM_GP: 20,        // team chance rates: half-trust at ~20 games
   K_GOALIE_SHOTS: 3000, // save skill stabilizes slowly (~3000 shots on goal)
-  HOME: 1.035, AWAY: 0.965, // home-ice bump to scoring
+  HOME: 1.035, AWAY: 0.965,
   OT_SHRINK: 0.5,       // 3-on-3 OT + shootout: strength matters half as much
   ENG: 0.25,            // share of 1-goal regulation wins that become 2-goal wins via empty net
-  TIE_BOOST: 1.4,       // plain Poisson undercounts regulation ties; this matches the NHL's ~22% OT rate
-  MKT_MAX: 0.6,         // model weight never exceeds 60% (market floor 40%)
-  K_MKT_GP: 20,
-  EV_MIN: 0.03,         // board threshold
-  Q_LO: 0.10, Q_HI: 0.90, // quarantine
-  GAP: 0.10,            // model-vs-market gap warning
-  K_SOG: 200, K_PTS: 600, K_G: 1000, // prop shrinkage, minutes
-  MIN_GP: 10, MIN_TOI: 10,
-  ONE_SIDED_VIG: 1.06,  // rough vig removal when only one side is posted
+  TIE_BOOST: 1.4,       // plain Poisson undercounts regulation ties; matches the NHL's ~22% OT rate
+  MKT_MAX: 0.6, K_MKT_GP: 20,   // model never gets more than 60% of the vote
+  Q_LO: 0.10, Q_HI: 0.90, GAP: 0.10,
+  K_SOG: 200, K_PTS: 600, K_G: 1000, MIN_GP: 10, MIN_TOI: 10,
+  ONE_SIDED_VIG: 1.06,
+};
+/* Team Ratings pull toward average, in games (display + penalty adjustment). */
+const RK_K = { es: 10, pp: 15, pen: 10 };
+const CS_MIN = 0.12;      // tile gap (goals per game) that earns a "Lines to look at" lean
+
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
 
 const TEAMS = {
-  ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CGY:"Calgary Flames",CAR:"Carolina Hurricanes",
-  CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",CBJ:"Columbus Blue Jackets",DAL:"Dallas Stars",DET:"Detroit Red Wings",
-  EDM:"Edmonton Oilers",FLA:"Florida Panthers",LAK:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",
-  NSH:"Nashville Predators",NJD:"New Jersey Devils",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",
-  PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SJS:"San Jose Sharks",SEA:"Seattle Kraken",STL:"St Louis Blues",
-  TBL:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",
-  WSH:"Washington Capitals",WPG:"Winnipeg Jets",
+  ANA:["Anaheim Ducks","#F47A38"],BOS:["Boston Bruins","#FFB81C"],BUF:["Buffalo Sabres","#003087"],CGY:["Calgary Flames","#C8102E"],
+  CAR:["Carolina Hurricanes","#CC0000"],CHI:["Chicago Blackhawks","#CF0A2C"],COL:["Colorado Avalanche","#6F263D"],CBJ:["Columbus Blue Jackets","#002654"],
+  DAL:["Dallas Stars","#006847"],DET:["Detroit Red Wings","#CE1126"],EDM:["Edmonton Oilers","#FF4C00"],FLA:["Florida Panthers","#C8102E"],
+  LAK:["Los Angeles Kings","#A2AAAD"],MIN:["Minnesota Wild","#154734"],MTL:["Montreal Canadiens","#AF1E2D"],NSH:["Nashville Predators","#FFB81C"],
+  NJD:["New Jersey Devils","#CE1126"],NYI:["New York Islanders","#00539B"],NYR:["New York Rangers","#0038A8"],OTT:["Ottawa Senators","#C52032"],
+  PHI:["Philadelphia Flyers","#F74902"],PIT:["Pittsburgh Penguins","#FCB514"],SJS:["San Jose Sharks","#006D75"],SEA:["Seattle Kraken","#99D9D9"],
+  STL:["St Louis Blues","#002F87"],TBL:["Tampa Bay Lightning","#002868"],TOR:["Toronto Maple Leafs","#00205B"],UTA:["Utah Mammoth","#69B3E7"],
+  VAN:["Vancouver Canucks","#00843D"],VGK:["Vegas Golden Knights","#B4975A"],WSH:["Washington Capitals","#C8102E"],WPG:["Winnipeg Jets","#041E42"],
 };
 const norm = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[.'’]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 const NAME_TO_ABBR = (() => {
   const m = {};
-  for (const [a,n] of Object.entries(TEAMS)) { m[norm(n)] = a; m[norm(n).split(" ").pop()] = a; }
+  for (const [a,[n]] of Object.entries(TEAMS)) { m[norm(n)] = a; m[norm(n).split(" ").pop()] = a; }
   m[norm("Utah Hockey Club")] = "UTA"; m["club"] = "UTA"; m[norm("St. Louis Blues")] = "STL";
   return m;
 })();
 const abbrOf = name => NAME_TO_ABBR[norm(name)] || NAME_TO_ABBR[norm(name).split(" ").pop()] || null;
 
-// ============================================================= math
+/* ===================================================================== */
+/* MATH                                                                   */
+/* ===================================================================== */
 const imp = a => a > 0 ? 100/(a+100) : -a/(-a+100);
 const dec = a => a > 0 ? 1 + a/100 : 1 + 100/(-a);
-const fmtOdds = a => a == null ? "–" : (a > 0 ? "+" + a : String(a));
-const pct = p => (p*100).toFixed(0) + "%";
-function pois(l, n) {
-  const out = []; let p = Math.exp(-l);
-  for (let k = 0; k <= n; k++) { out.push(p); p = p * l / (k+1); }
-  return out;
-}
+const am = v => v === null || v === undefined ? "—" : (v > 0 ? "+" + v : "" + v);
+const pct = p => p == null ? "—" : Math.round(p*100) + "%";
+const R = (n,d=1) => (n===null||n===undefined||!isFinite(n)) ? null : +(+n).toFixed(d);
+const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
+const shrink = (val, prior, n, k) => (val == null || !isFinite(val)) ? prior : (n*val + k*prior) / (n + k);
+function pois(l, n) { const out = []; let p = Math.exp(-l); for (let k = 0; k <= n; k++) { out.push(p); p = p * l / (k+1); } return out; }
 const poisCdf = (l, k) => { let s = 0, p = Math.exp(-l); for (let i = 0; i <= k; i++) { s += p; p = p*l/(i+1); } return s; };
-const shrink = (val, prior, n, k) => (n*val + k*prior) / (n + k);
+function fact(n){ let f=1; for(let i=2;i<=n;i++) f*=i; return f; }
 
-// Final-score distribution with OT/shootout and empty-net adjustment.
+/** Final-score distribution with OT/shootout, tie correction and empty-net goals. */
 function outcomes(lh, la) {
   const N = 12, ph = pois(lh, N), pa = pois(la, N), out = [];
   const pot = 0.5 + (lh/(lh+la) - 0.5) * M.OT_SHRINK;
@@ -170,7 +560,6 @@ function outcomes(lh, la) {
   return out;
 }
 const sumIf = (outs, fn) => outs.reduce((s,o) => s + (fn(o[0],o[1],o[3]) ? o[2] : 0), 0);
-// Probability a side wins its bet; pushes removed from the denominator.
 function probCover(outs, side, pt) {
   const m = (h,a) => side === "home" ? h - a + pt : a - h + pt;
   const w = sumIf(outs, (h,a) => m(h,a) > 0), push = sumIf(outs, (h,a) => m(h,a) === 0);
@@ -181,54 +570,119 @@ function probTotal(outs, ou, pt) {
   return w / (1 - push);
 }
 
-// ============================================================= league prep
+/* ===================================================================== */
+/* LEAGUE + TEAM RATES (model)                                            */
+/* ===================================================================== */
 function prepLeague(d) {
   let min=0,xgf=0,sogf=0,gf=0,gp=0;
-  const T = d.teams;
-  for (const t of Object.values(T)) { const a=t.all; if(!a) continue; min+=a.min; xgf+=a.xgf; sogf+=a.sogf; gf+=a.gf; gp+=a.gp; }
+  for (const t of Object.values(d.teams)) { const a=t.all; if(!a) continue; min+=a.min; xgf+=a.xgf; sogf+=a.sogf; gf+=a.gf; gp+=a.gp; }
   const lg = { xg60: xgf/min*60, sog60: sogf/min*60, gpg: gf/gp };
-  const R = {};
+  const R2 = {};
   const per60 = (s,k) => s && s.min > 0 ? s[k]/s.min*60 : null;
-  // team goaltending: current-season GSAx per shot across the team's goalies
-  const gTeam = {};
-  for (const g of Object.values(d.goalies)) { if(!g.team) continue; const x = gTeam[g.team] ||= {gsax:0,shots:0}; x.gsax += g.cur_gsax; x.shots += g.cur_shots; }
-  for (const [ab,t] of Object.entries(T)) {
+  for (const [ab,t] of Object.entries(d.teams)) {
     const a = t.all; if (!a) continue;
     const n = a.gp, k = M.K_TEAM_GP;
-    R[ab] = {
-      gp: n,
-      att: shrink(per60(a,"xgf"), lg.xg60, n, k),
-      def: shrink(per60(a,"xga"), lg.xg60, n, k),
-      sogf: shrink(per60(a,"sogf"), lg.sog60, n, k),
-      soga: shrink(per60(a,"soga"), lg.sog60, n, k),
-      cat: {
-        es_off: per60(t["5on5"],"xgf"), es_def: per60(t["5on5"],"xga"),
-        pp: per60(t["5on4"],"xgf"), pk: per60(t["4on5"],"xga"),
-        goalie: gTeam[ab] && gTeam[ab].shots ? gTeam[ab].gsax / gTeam[ab].shots * 100 : 0,
-      },
-    };
+    R2[ab] = { gp:n, att:shrink(per60(a,"xgf"),lg.xg60,n,k), def:shrink(per60(a,"xga"),lg.xg60,n,k),
+               sogf:shrink(per60(a,"sogf"),lg.sog60,n,k), soga:shrink(per60(a,"soga"),lg.sog60,n,k) };
   }
-  // ranks: 1 = best
-  const cats = { es_off: -1, es_def: 1, pp: -1, pk: 1, goalie: -1 };
-  for (const [c,dir] of Object.entries(cats)) {
-    const list = Object.keys(R).filter(a => R[a].cat[c] != null).sort((x,y) => dir*(R[x].cat[c]-R[y].cat[c]));
-    list.forEach((a,i) => (R[a].rank ||= {})[c] = i+1);
-  }
-  for (const a of Object.keys(R)) R[a].overall = Object.values(R[a].rank||{}).reduce((s,v)=>s+v,0);
-  return { lg, R };
+  return { lg, R:R2 };
 }
 
-// ============================================================= goalies
-function goalieOverride(gameId, team) { try { return localStorage.getItem(`gOv:${gameId}:${team}`); } catch { return null; } }
-function setGoalieOverride(gameId, team, id) { try { id ? localStorage.setItem(`gOv:${gameId}:${team}`, id) : localStorage.removeItem(`gOv:${gameId}:${team}`); } catch {} }
+/* ===================================================================== */
+/* TEAM RATINGS — opponent-adjusted 5v5 / PP / PK / penalties / goalie,   */
+/* every unit expressed as goals per game better (+) or worse than average */
+/* ===================================================================== */
+const RK_UNITS = [["es_off","5v5 O","5v5 offense","even-strength offense"],["es_def","5v5 D","5v5 defense","even-strength defense"],
+                  ["pp","PP","Power play","power play"],["pk","PK","Penalty kill","penalty kill"],
+                  ["pen","Pen","Penalties","discipline"],["goalie","G","Goaltending","goaltending"]];
+const ord = n => { n = Math.max(1, n); return n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th","st","nd","rd"][n % 10] || "th"); };
+const fmtD = d => /^\d{8}$/.test(String(d||"")) ? `${String(d).slice(0,4)}-${String(d).slice(4,6)}-${String(d).slice(6)}` : (d || "");
+const pp = (v, d=2) => v === null || v === undefined ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+let _rv = new Map();
+function ratingsView(win) {
+  const RT = S.d.ratings, W = RT.windows[win] || RT.windows.season, lg = RT.league;
+  const key = win + "|" + (RT.through || "");
+  if (_rv.has(key) && _rv.get(key).src === RT) return _rv.get(key).v;
+  const gT = {};
+  for (const g of Object.values(S.d.goalies)) { if (!g.team) continue; const x = gT[g.team] ||= {gsax:0,shots:0}; x.gsax += g.cur_gsax; x.shots += g.cur_shots; }
+  const teams = {};
+  for (const [t, r] of Object.entries(W)) {
+    if (!r.gp) continue;
+    const n = r.gp;
+    const v = {
+      gp:n, from:r.from, to:r.to,
+      es_off: shrink(r.es_off, lg.es, n, RK_K.es), es_def: shrink(r.es_def, lg.es, n, RK_K.es),
+      pp: shrink(r.pp, lg.pp, n, RK_K.pp), pk: shrink(r.pk, lg.pp, n, RK_K.pp),
+      drawn: shrink(r.drawn, lg.pp_min, n, RK_K.pen), taken: shrink(r.taken, lg.pp_min, n, RK_K.pen),
+    };
+    const ppVal = (lg.pp - lg.es)/60;   // goals a power-play minute is worth over an even-strength one
+    const soga = S.L && S.L.R[t] ? S.L.R[t].soga : 28;
+    const gx = gT[t] || { gsax:0, shots:0 };
+    v.imp = {
+      es_off: (v.es_off - lg.es) * lg.es_min/60,
+      es_def: (lg.es - v.es_def) * lg.es_min/60,
+      pp: (v.pp - lg.pp) * lg.pp_min/60,
+      pk: (lg.pp - v.pk) * lg.pp_min/60,
+      pen: (v.drawn - v.taken) * ppVal,
+      goalie: gx.gsax / (gx.shots + M.K_GOALIE_SHOTS) * soga,
+    };
+    v.total = Object.values(v.imp).reduce((a,b) => a+b, 0);
+    teams[t] = v;
+  }
+  const list = Object.keys(teams);
+  const rankBy = val => { const o = {}; for (const t of list) o[t] = 1 + list.filter(x => val(x) > val(t) + 1e-12).length; return o; };
+  const rank = { overall: rankBy(t => teams[t].total), taken: rankBy(t => teams[t].taken), drawn: rankBy(t => teams[t].drawn) };
+  for (const [u] of RK_UNITS) rank[u] = rankBy(t => teams[t].imp[u]);
+  const v = { win, teams, rank, lg, list, opp: RT.opp_adjusted, through: RT.through,
+              hasWin: w => w === "season" || !!RT.windows[w] };
+  _rv.set(key, { src:RT, v });
+  return v;
+}
 
+/** The four head-to-heads, in goals per game vs an average matchup (+ = offense edge). */
+function matchups(g, RV) {
+  if (!RV) return null;
+  const lg = RV.lg, out = [];
+  for (const [o, d] of [[g.away, g.home], [g.home, g.away]]) {
+    const O = RV.teams[o], D = RV.teams[d];
+    if (!O || !D) return null;
+    out.push({ off:o, def:d, unit:"es", rO:RV.rank.es_off[o], rD:RV.rank.es_def[d],
+      gap: lg.es_min/60 * ((O.es_off - lg.es) + (D.es_def - lg.es)), flags:[] });
+    const expMin = lg.pp_min * (O.drawn/lg.pp_min) * (D.taken/lg.pp_min);
+    const rate = lg.pp + (O.pp - lg.pp) + (D.pk - lg.pp);
+    const fl = [];
+    if (RV.rank.taken[d] <= 6) fl.push(`${d} takes lots of penalties`);
+    else if (RV.rank.taken[d] >= 27) fl.push(`${d} rarely takes penalties`);
+    if (RV.rank.drawn[o] <= 6) fl.push(`${o} draws penalties`);
+    out.push({ off:o, def:d, unit:"pp", rO:RV.rank.pp[o], rD:RV.rank.pk[d], expMin,
+      gap: expMin/60*rate - lg.pp_min/60*lg.pp, flags:fl });
+  }
+  let hi = 0; out.forEach((m,i) => { if (Math.abs(m.gap) > Math.abs(out[hi].gap)) hi = i; });
+  out[hi].hi = true;
+  return out;
+}
+const UNIT = { es:["5v5","5v5 D"], pp:["PP","PK"] };
+function gapHeat(gap){
+  if (Math.abs(gap) < 0.03) return "var(--bg3)";
+  const a = Math.min(0.8, 0.14 + Math.abs(gap)/0.4*0.66).toFixed(2);
+  return gap > 0 ? `rgba(255,159,10,${a})` : `rgba(10,132,255,${a})`;
+}
+function heat(k){
+  const t = (k - 1) / 31;
+  return t < 0.5 ? `rgba(255,159,10,${((0.5 - t) * 2 * 0.82 + 0.08).toFixed(2)})` : `rgba(10,132,255,${((t - 0.5) * 2 * 0.72 + 0.08).toFixed(2)})`;
+}
+const gapTxt = v => `${v >= 0.03 ? "▲" : v <= -0.03 ? "▼" : ""}${Math.abs(v).toFixed(2)}`;
+
+/* ===================================================================== */
+/* GOALIES                                                                */
+/* ===================================================================== */
 function pickGoalie(d, team, gameDate, gameId) {
   const G = d.goalies;
   const perShot = id => { const g = G[id]; return g ? g.gsax / (g.shots + M.K_GOALIE_SHOTS) : 0; };
-  const ov = gameId != null ? goalieOverride(gameId, team) : null;
-  if (ov && G[ov]) return { id: ov, name: G[ov].name, conf: "set by you", perShot: perShot(ov), reason: "You picked this goalie." };
-  const starts = (d.starters[team] || []);
-  if (!starts.length) return { id: null, name: "Unknown", conf: "unknown", perShot: 0, reason: "No recent starts found — treated as an average goalie." };
+  const ov = gameId != null ? store.get(`nhl.gov.${gameId}.${team}`, null) : null;
+  if (ov && G[ov]) return { id:ov, name:G[ov].name, conf:"set by you", perShot:perShot(ov), reason:"You picked this goalie." };
+  const starts = d.starters[team] || [];
+  if (!starts.length) return { id:null, name:"Unknown", conf:"unknown", perShot:0, reason:"No recent starts found, so treated as an average goalie." };
   const count = {};
   starts.forEach((s,i) => { const c = count[s.id] ||= { n:0, last:-1, name:s.name }; c.n++; c.last = i; });
   const ranked = Object.entries(count).sort((a,b) => b[1].n - a[1].n || b[1].last - a[1].last);
@@ -236,525 +690,874 @@ function pickGoalie(d, team, gameDate, gameId) {
   const last = starts[starts.length-1];
   const yday = new Date(new Date(gameDate + "T12:00:00Z").getTime() - 86400000).toISOString().slice(0,10);
   const b2b = last.date === yday;
-  let id = pid, name = pc.name, conf = pc.n/starts.length >= 0.6 ? "likely" : "coin flip";
+  const nm = id => G[id] ? G[id].name : (count[id] ? count[id].name : "?");
+  let id = pid, conf = pc.n/starts.length >= 0.6 ? "likely" : "coin flip", backup = false;
   let reason = `Started ${pc.n} of the last ${starts.length}.`;
   if (b2b && last.id === pid && ranked[1]) {
-    id = ranked[1][0]; name = ranked[1][1].name; conf = "coin flip";
-    reason = `${G[pid] ? G[pid].name : pc.name} played last night, so the backup usually starts the second game of a back-to-back.`;
+    id = ranked[1][0]; conf = "coin flip"; backup = true;
+    reason = `${nm(pid)} played last night, so the backup usually starts the second game of a back-to-back.`;
   } else if (b2b) reason += " Team played last night.";
-  return { id, name: G[id] ? G[id].name : name, conf, perShot: perShot(id), reason, b2b };
+  return { id, name:nm(id), conf, perShot:perShot(id), reason, b2b, backup };
 }
 
-// ============================================================= game model
-function modelGame(d, L, g) {
-  const { lg, R } = L, th = R[g.home], ta = R[g.away];
+/* ===================================================================== */
+/* GAME MODEL (+ shadow model with the penalty adjustment)                */
+/* ===================================================================== */
+function modelGame(g) {
+  const d = S.d, { lg, R:TR } = S.L, th = TR[g.home], ta = TR[g.away];
   if (!th || !ta) return null;
   const gh = pickGoalie(d, g.home, g.date, g.id), ga = pickGoalie(d, g.away, g.date, g.id);
-  const shotsOnAway = th.sogf * (ta.soga/lg.sog60);  // shots home team should put on the away goalie
-  const shotsOnHome = ta.sogf * (th.soga/lg.sog60);
-  const baseH = th.att * (ta.def/lg.xg60) * M.HOME;
-  const baseA = ta.att * (th.def/lg.xg60) * M.AWAY;
-  const lamH = Math.max(0.8, baseH - ga.perShot*shotsOnAway);
-  const lamA = Math.max(0.8, baseA - gh.perShot*shotsOnHome);
+  const shotsOnAway = th.sogf * (ta.soga/lg.sog60), shotsOnHome = ta.sogf * (th.soga/lg.sog60);
+  const lamH = Math.max(0.8, th.att * (ta.def/lg.xg60) * M.HOME - ga.perShot*shotsOnAway);
+  const lamA = Math.max(0.8, ta.att * (th.def/lg.xg60) * M.AWAY - gh.perShot*shotsOnHome);
   const outs = outcomes(lamH, lamA);
-  return {
-    lamH, lamA, baseH, baseA, gh, ga, outs,
-    pHome: sumIf(outs,(h,a)=>h>a), pAway: sumIf(outs,(h,a)=>a>h),
-    pOT: sumIf(outs,(h,a,ot)=>ot===1),
-    gp: (th.gp+ta.gp)/2,
+  /* Penalty adjustment: power-play minutes this team should get TONIGHT (it draws x opponent takes)
+     minus what it usually gets, valued at its power-play rate over its 5v5 rate. */
+  const RV = ratingsView("season"), rl = RV.lg;
+  const ppDelta = (o, dd) => {
+    const O = RV.teams[o], D = RV.teams[dd]; if (!O || !D) return { goals:0, min:0 };
+    const exp = rl.pp_min * (O.drawn/rl.pp_min) * (D.taken/rl.pp_min);
+    return { goals: (exp - O.drawn)/60 * Math.max(0, O.pp - O.es_off), min: exp - O.drawn, exp };
   };
+  const dH = ppDelta(g.home, g.away), dA = ppDelta(g.away, g.home);
+  const pl = { lamH: Math.max(0.8, lamH + dH.goals), lamA: Math.max(0.8, lamA + dA.goals), dH, dA };
+  pl.outs = outcomes(pl.lamH, pl.lamA);
+  pl.pHome = sumIf(pl.outs,(h,a)=>h>a); pl.pAway = 1 - pl.pHome;
+  const pHome = sumIf(outs,(h,a)=>h>a);
+  return { lamH, lamA, gh, ga, outs, pHome, pAway:1-pHome, pOT:sumIf(outs,(h,a,ot)=>ot===1),
+           shotsOnAway, shotsOnHome, gp:(th.gp+ta.gp)/2, pen:pl };
 }
+/** Which version drives the picks: the normal model, or model + penalties. */
+const live = mo => S.usePen ? { outs:mo.pen.outs, pHome:mo.pen.pHome, pAway:mo.pen.pAway, lamH:mo.pen.lamH, lamA:mo.pen.lamA }
+                            : { outs:mo.outs, pHome:mo.pHome, pAway:mo.pAway, lamH:mo.lamH, lamA:mo.lamA };
 
-// ============================================================= markets
+/* ===================================================================== */
+/* MARKETS + EDGES                                                        */
+/* ===================================================================== */
 const book = (ev, key) => (ev && ev.bookmakers || []).find(b => b.key === key);
 const mkt = (b, key) => b && b.markets.find(m => m.key === key);
+const BOOK_SHORT = { draftkings:"DK", fanduel:"FD", betmgm:"MGM", williamhill_us:"CZR" };
 function bestOther(ev, mkey, test) {
   let best = null;
   for (const b of (ev.bookmakers||[])) {
     if (b.key === "draftkings") continue;
     const m = mkt(b, mkey); if (!m) continue;
-    for (const o of m.outcomes) if (test(o) && (best == null || dec(o.price) > dec(best.price))) best = { price:o.price, book:b.title };
+    for (const o of m.outcomes) if (test(o) && (best == null || dec(o.price) > dec(best.price))) best = { price:o.price, book:BOOK_SHORT[b.key] || b.title };
   }
   return best;
 }
-function blendW(gp) { return Math.min(M.MKT_MAX, gp/(gp+M.K_MKT_GP)); }
-
-function gameEdges(g) {
-  const ev = g.event, mo = g.model;
-  if (!ev || !mo) return [];
-  const dk = book(ev, "draftkings"); if (!dk) return [];
-  const w = blendW(mo.gp), out = [];
-  const sideOf = name => abbrOf(name) === g.home ? "home" : abbrOf(name) === g.away ? "away" : null;
-  const push = (o, other, market, modelP, label, side) => {
-    const [mp] = devig(o, other);
-    const final = w*modelP + (1-w)*mp;
-    const best = bestOther(ev, market, x => x.name === o.name && (o.point == null || Number(x.point) === Number(o.point)));
-    out.push({
-      scope:"lines", market, label, side, selection:o.name, point: o.point ?? null, price:o.price,
-      modelP, mktP: mp, finalP: final, ev: final*dec(o.price) - 1,
-      quarantine: modelP < M.Q_LO || modelP > M.Q_HI, gap: Math.abs(modelP - mp) > M.GAP,
-      best: best && dec(best.price) > dec(o.price) ? best : null,
-    });
-  };
-  const h2h = mkt(dk,"h2h");
-  if (h2h && h2h.outcomes.length === 2) {
-    const [o1,o2] = h2h.outcomes;
-    for (const [o,x] of [[o1,o2],[o2,o1]]) {
-      const s = sideOf(o.name); if (!s) continue;
-      push(o, x, "h2h", s==="home" ? mo.pHome : mo.pAway, `${g[s]} ML`, s);
-    }
-  }
-  const sp = mkt(dk,"spreads");
-  if (sp && sp.outcomes.length === 2) {
-    const [o1,o2] = sp.outcomes;
-    for (const [o,x] of [[o1,o2],[o2,o1]]) {
-      const s = sideOf(o.name); if (!s) continue;
-      push(o, x, "spreads", probCover(mo.outs, s, Number(o.point)), `${g[s]} ${o.point > 0 ? "+" : ""}${o.point}`, s);
-    }
-  }
-  const to = mkt(dk,"totals");
-  if (to && to.outcomes.length === 2) {
-    const [o1,o2] = to.outcomes;
-    for (const [o,x] of [[o1,o2],[o2,o1]]) push(o, x, "totals", probTotal(mo.outs, o.name, Number(o.point)), `${o.name} ${o.point}`, null);
-  }
-  return out;
-}
+const blendW = gp => Math.min(M.MKT_MAX, gp/(gp+M.K_MKT_GP));
 function devig(o, other) {
   if (!other) return [imp(o.price)/M.ONE_SIDED_VIG];
   const a = imp(o.price), b = imp(other.price);
   return [a/(a+b), b/(a+b)];
 }
+function dkLines(g) {
+  const dk = book(g.event, "draftkings"); if (!dk) return null;
+  const r = {};
+  const h2h = mkt(dk,"h2h"), sp = mkt(dk,"spreads"), to = mkt(dk,"totals");
+  if (h2h && h2h.outcomes.length === 2) {
+    const h = h2h.outcomes.find(o => abbrOf(o.name) === g.home), a = h2h.outcomes.find(o => abbrOf(o.name) === g.away);
+    if (h && a) { r.mlH = h.price; r.mlA = a.price; r.pH = devig(h, a)[0]; }
+  }
+  if (sp && sp.outcomes.length === 2) { const h = sp.outcomes.find(o => abbrOf(o.name) === g.home); if (h) { r.spH = h.point; r.spPrice = h.price; } }
+  if (to && to.outcomes.length === 2) {
+    const o = to.outcomes.find(x => x.name === "Over"), u = to.outcomes.find(x => x.name === "Under");
+    if (o && u) { r.total = Number(o.point); r.pOver = devig(o, u)[0]; }
+  }
+  return r;
+}
+function gameEdges(g) {
+  const ev = g.event, mo = g.model;
+  if (!ev || !mo) return [];
+  const dk = book(ev, "draftkings"); if (!dk) return [];
+  const L = live(mo), w = blendW(mo.gp), out = [];
+  const sideOf = name => abbrOf(name) === g.home ? "home" : abbrOf(name) === g.away ? "away" : null;
+  const add = (o, other, market, modelP, label, side) => {
+    const [mp] = devig(o, other), final = w*modelP + (1-w)*mp;
+    const best = bestOther(ev, market, x => x.name === o.name && (o.point == null || Number(x.point) === Number(o.point)));
+    out.push({ scope:"lines", market, label, side, team: side ? g[side] : null, selection:o.name, point:o.point ?? null, price:o.price,
+      modelP, mktP:mp, finalP:final, ev:(final*dec(o.price)-1)*100,
+      quarantine: modelP < M.Q_LO || modelP > M.Q_HI, gap: Math.abs(modelP-mp) > M.GAP,
+      best: best && dec(best.price) > dec(o.price) ? best : null });
+  };
+  for (const [key, f] of [["h2h", (o,s) => s==="home" ? L.pHome : L.pAway], ["spreads", (o,s) => probCover(L.outs, s, Number(o.point))]]) {
+    const m = mkt(dk, key); if (!m || m.outcomes.length !== 2) continue;
+    const [o1,o2] = m.outcomes;
+    for (const [o,x] of [[o1,o2],[o2,o1]]) { const s = sideOf(o.name); if (s) add(o, x, key, f(o,s), key === "h2h" ? `${g[s]} ML` : `${g[s]} ${o.point > 0 ? "+" : ""}${o.point}`, s); }
+  }
+  const to = mkt(dk,"totals");
+  if (to && to.outcomes.length === 2) { const [o1,o2] = to.outcomes; for (const [o,x] of [[o1,o2],[o2,o1]]) add(o, x, "totals", probTotal(L.outs, o.name, Number(o.point)), `${o.name} ${o.point}`, null); }
+  return out;
+}
 
-// ---------------------------------------------------------------- props
-const PROP_LABEL = { player_shots_on_goal:"Shots on goal", player_points:"Points", player_goal_scorer_anytime:"Anytime goal" };
-function playerIndex(d, g) {
+const PROP = { player_shots_on_goal:"shots", player_points:"points", player_goal_scorer_anytime:"anytime goal" };
+function playerIndex(g) {
   const idx = {};
-  for (const p of Object.values(d.skaters)) if (p.team === g.home || p.team === g.away) idx[norm(p.name)] = p;
+  for (const p of Object.values(S.d.skaters)) if (p.team === g.home || p.team === g.away) idx[norm(p.name)] = p;
   return idx;
 }
-function playerLambda(d, L, g, p, market) {
-  const mean = d.meta.pos_means[p.grp] || d.meta.pos_means.F;
-  const isHome = p.team === g.home, opp = isHome ? g.away : g.home;
-  const teamLam = isHome ? g.model.lamH : g.model.lamA;
+function playerLambda(g, p, market) {
+  const mean = S.d.meta.pos_means[p.grp] || S.d.meta.pos_means.F, L = live(g.model);
+  const isHome = p.team === g.home, opp = isHome ? g.away : g.home, teamLam = isHome ? L.lamH : L.lamA;
   let rate, adj;
-  if (market === "player_shots_on_goal") { rate = (p.sog + mean.sog60/60*M.K_SOG)/(p.min + M.K_SOG); adj = L.R[opp].soga/L.lg.sog60; }
-  else if (market === "player_points") { rate = (p.pts + mean.pts60/60*M.K_PTS)/(p.min + M.K_PTS); adj = teamLam/L.lg.gpg; }
-  else { rate = (p.g + mean.g60/60*M.K_G)/(p.min + M.K_G); adj = teamLam/L.lg.gpg; }
+  if (market === "player_shots_on_goal") { rate = (p.sog + mean.sog60/60*M.K_SOG)/(p.min + M.K_SOG); adj = S.L.R[opp].soga/S.L.lg.sog60; }
+  else if (market === "player_points") { rate = (p.pts + mean.pts60/60*M.K_PTS)/(p.min + M.K_PTS); adj = teamLam/S.L.lg.gpg; }
+  else { rate = (p.g + mean.g60/60*M.K_G)/(p.min + M.K_G); adj = teamLam/S.L.lg.gpg; }
   return rate * p.toi * adj;
 }
-function propEdges(d, L, g) {
-  const ev = g.event && S.odds.props[g.event.id];
-  const res = { list: [], unmatched: new Set(), lowVol: 0, pulled: !!ev };
+function propEdges(g) {
+  const ev = g.event && S.odds.props && S.odds.props[g.event.id];
+  const res = { list:[], unmatched:new Set(), lowVol:0, pulled:!!ev };
   if (!ev || !g.model) return res;
-  const idx = playerIndex(d, g);
-  const groups = {};
+  const idx = playerIndex(g), groups = {};
   for (const b of ev.bookmakers || []) for (const m of b.markets) {
-    if (!PROP_LABEL[m.key]) continue;
+    if (!PROP[m.key]) continue;
     for (const o of m.outcomes) {
       const k = [m.key, o.description, o.name, o.point ?? ""].join("|");
-      const gr = groups[k] ||= { market:m.key, player:o.description, name:o.name, point:o.point ?? null, dk:null, best:null, dkOther:null };
+      const gr = groups[k] ||= { market:m.key, player:o.description, name:o.name, point:o.point ?? null, dk:null, best:null };
       if (b.key === "draftkings") gr.dk = o.price;
-      if (!gr.best || dec(o.price) > dec(gr.best.price)) gr.best = { price:o.price, book:b.title };
+      if (!gr.best || dec(o.price) > dec(gr.best.price)) gr.best = { price:o.price, book:BOOK_SHORT[b.key] || b.title };
     }
   }
-  // attach DK opposite side for devig
   for (const gr of Object.values(groups)) {
-    const oppName = gr.name === "Over" ? "Under" : gr.name === "Under" ? "Over" : null;
-    if (oppName) { const o = groups[[gr.market, gr.player, oppName, gr.point ?? ""].join("|")]; gr.dkOther = o && o.dk != null ? o.dk : null; }
+    const on = gr.name === "Over" ? "Under" : gr.name === "Under" ? "Over" : null;
+    const o = on && groups[[gr.market, gr.player, on, gr.point ?? ""].join("|")];
+    gr.dkOther = o && o.dk != null ? o.dk : null;
   }
   for (const gr of Object.values(groups)) {
     if (gr.name === "No") continue;
     const p = idx[norm(gr.player)];
     if (!p) { res.unmatched.add(gr.player); continue; }
     if (p.gp < M.MIN_GP || p.toi < M.MIN_TOI) { res.lowVol++; continue; }
-    const lam = playerLambda(d, L, g, p, gr.market);
+    const lam = playerLambda(g, p, gr.market);
     let modelP;
     if (gr.name === "Yes") modelP = 1 - Math.exp(-lam);
     else {
-      const line = Number(gr.point), fl = Math.floor(line);
-      const pushP = Number.isInteger(line) ? Math.exp(-lam)*Math.pow(lam,line)/fact(line) : 0;
-      const under = Number.isInteger(line) ? poisCdf(lam, line-1) : poisCdf(lam, fl);
+      const line = Number(gr.point), isInt = Number.isInteger(line);
+      const pushP = isInt ? Math.exp(-lam)*Math.pow(lam,line)/fact(line) : 0;
+      const under = isInt ? poisCdf(lam, line-1) : poisCdf(lam, Math.floor(line));
       modelP = gr.name === "Over" ? (1 - under - pushP)/(1-pushP) : under/(1-pushP);
     }
-    const notDK = gr.dk == null;
-    const price = notDK ? gr.best.price : gr.dk;
+    const notDK = gr.dk == null, price = notDK ? gr.best.price : gr.dk;
     const mp = notDK ? imp(price)/M.ONE_SIDED_VIG : devig({price}, gr.dkOther != null ? {price:gr.dkOther} : null)[0];
-    const w = blendW(p.gp);
-    const final = w*modelP + (1-w)*mp;
-    res.list.push({
-      scope:"props", market:gr.market, player:gr.player, playerId:p.id, team:p.team, selection:gr.name, point:gr.point,
-      label: `${gr.player} ${gr.name === "Yes" ? "to score" : gr.name + " " + gr.point} ${gr.name === "Yes" ? "" : PROP_LABEL[gr.market].toLowerCase()}`.trim(),
-      price, lam, modelP, mktP:mp, finalP:final, ev: final*dec(price)-1, notDK,
-      oneSided: notDK || (gr.name !== "Yes" && gr.dkOther == null) || gr.name === "Yes",
+    const w = blendW(p.gp), final = w*modelP + (1-w)*mp;
+    res.list.push({ scope:"props", market:gr.market, player:gr.player, playerId:p.id, team:p.team, selection:gr.name, point:gr.point,
+      label: gr.name === "Yes" ? `${gr.player} to score` : `${gr.player} ${gr.name} ${gr.point} ${PROP[gr.market]}`,
+      dir: gr.name === "Under" ? "under" : "over",
+      price, lam, modelP, mktP:mp, finalP:final, ev:(final*dec(price)-1)*100, notDK,
+      oneSided: notDK || gr.name === "Yes" || gr.dkOther == null,
       quarantine: modelP < M.Q_LO || modelP > M.Q_HI, gap: Math.abs(modelP-mp) > M.GAP,
-      best: !notDK && gr.best && dec(gr.best.price) > dec(gr.dk) ? gr.best : null,
-    });
+      best: !notDK && gr.best && dec(gr.best.price) > dec(gr.dk) ? gr.best : null });
   }
   res.list.sort((a,b) => b.ev - a.ev);
   return res;
 }
-function fact(n){ let f=1; for(let i=2;i<=n;i++) f*=i; return f; }
-const isPick = e => e.ev >= M.EV_MIN && !e.quarantine && !e.notDK;
+const isPick = e => e.ev >= S.minev && !e.quarantine && !e.notDK;
 
-// ============================================================= state + io
-const S = { date: todayET(), d:null, L:null, odds:{lines:null,props:{},meta:{}}, games:[], log:{plays:[]}, tab:"slate", betsOnly:false, err:[] };
-function todayET(){ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date()); }
-async function getJSON(url, opts) {
-  const r = await fetch(url, opts);
-  const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.error || `${r.status} ${url}`);
-  return body;
+/* ===================================================================== */
+/* STATE + DATA                                                           */
+/* ===================================================================== */
+const todayET = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date());
+const etDate = iso => new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date(iso));
+const S = { tab:"slate", date:todayET(), d:null, L:null, odds:{lines:null,props:{},meta:{}}, games:[], log:{plays:[]}, gl:{games:{}},
+            minev:3, usePen:store.get("nhl.usepen", false), err:[], loading:true, pulling:null, game:null,
+            rkView:store.get("nhl.rkview","grid"), rkWin:store.get("nhl.rkwin","season"), mxSort:store.get("nhl.mxsort","gap"),
+            rkSort:"overall", rkDir:-1, recFilter:"all", csOpen:new Set() };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+async function jget(path){
+  const r = await fetch(CFG.WORKER + path);
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(b.error || (path.split("?")[0] + " → " + r.status));
+  return b;
 }
-
-async function loadData() {
-  const files = ["teams","goalies","skaters","starters","meta"];
-  const got = await Promise.all(files.map(f => getJSON(CFG.DATA + f + ".json", { cache:"no-cache" })));
+async function jpost(path, body, headers){
+  const r = await fetch(CFG.WORKER + path, { method:"POST", headers:{ "Content-Type":"application/json", ...(headers||{}) }, body:JSON.stringify(body) });
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(b.error || (path + " → " + r.status));
+  return b;
+}
+async function loadData(){
+  const files = ["teams","goalies","skaters","starters","meta","ratings"];
+  const got = await Promise.all(files.map(f => fetch(CFG.DATA + f + ".json", { cache:"no-cache" })
+    .then(r => { if (!r.ok) throw new Error(`${f}.json → ${r.status}`); return r.json(); })));
   S.d = Object.fromEntries(files.map((f,i) => [f, got[i]]));
-  S.L = prepLeague(S.d);
+  S.L = prepLeague(S.d); _rv = new Map();
 }
-async function loadOdds() { try { S.odds = await getJSON(CFG.WORKER + "/odds"); } catch (e) { S.err.push("Couldn't read cached odds: " + e.message); } }
-async function loadLog() { try { S.log = await getJSON(CFG.WORKER + "/log"); } catch (e) { S.err.push("Couldn't read the log: " + e.message); } }
-async function loadSlate() {
-  const sched = await getJSON(`${CFG.WORKER}/nhl/schedule?date=${S.date}`);
+async function loadSlate(){
+  const sched = await jget(`/nhl/schedule?date=${S.date}`);
   const day = (sched.gameWeek || []).find(x => x.date === S.date);
   S.games = (day ? day.games : []).filter(g => g.gameType === 2 || g.gameType === 3).map(g => ({
-    id: g.id, date: S.date, start: g.startTimeUTC, state: g.gameState,
-    home: g.homeTeam.abbrev, away: g.awayTeam.abbrev,
-  }));
-  compute();
+    id:g.id, date:S.date, start:g.startTimeUTC, state:g.gameState, home:g.homeTeam.abbrev, away:g.awayTeam.abbrev }));
 }
-function compute() {
+function compute(){
   if (!S.d) return;
   const events = (S.odds.lines && S.odds.lines.events) || [];
-  S.unmatchedEvents = 0;
+  const near = (e, g) => abbrOf(e.home_team) === g.home && abbrOf(e.away_team) === g.away && Math.abs(new Date(e.commence_time) - new Date(g.start)) < 12*3600e3;
   for (const g of S.games) {
-    g.model = modelGame(S.d, S.L, g);
-    g.event = events.find(e => abbrOf(e.home_team) === g.home && abbrOf(e.away_team) === g.away &&
-      Math.abs(new Date(e.commence_time) - new Date(g.start)) < 12*3600e3) || null;
-    // props cache can know the event even if lines weren't pulled
-    if (!g.event) for (const e of Object.values(S.odds.props||{}))
-      if (abbrOf(e.home_team) === g.home && abbrOf(e.away_team) === g.away && Math.abs(new Date(e.commence_time) - new Date(g.start)) < 12*3600e3) g.event = { id:e.id, commence_time:e.commence_time, bookmakers:[] };
+    g.model = modelGame(g);
+    g.event = events.find(e => near(e, g)) || null;
+    if (!g.event) for (const e of Object.values(S.odds.props || {})) if (near(e, g)) g.event = { id:e.id, commence_time:e.commence_time, bookmakers:[] };
+    g.dk = g.event ? dkLines(g) : null;
     g.edges = gameEdges(g);
-    g.props = propEdges(S.d, S.L, g);
+    g.props = propEdges(g);
+    g.ms = matchups(g, ratingsView("season"));
   }
-  // parity guard: odds events today that matched no game
-  const todays = events.filter(e => new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date(e.commence_time)) === S.date);
-  S.unmatchedEvents = todays.filter(e => !S.games.some(g => g.event && g.event.id === e.id)).length;
+  const todays = events.filter(e => etDate(e.commence_time) === S.date);
+  S.unmatched = todays.filter(e => !S.games.some(g => g.event && g.event.id === e.id)).length;
+}
+async function load(){
+  S.loading = true; S.err = []; render();
+  try { await loadData(); } catch(e){ S.err.push("Stats files: " + e.message + " — run the nightly build from GitHub Actions"); }
+  await Promise.all([
+    jget("/odds").then(d => S.odds = d).catch(e => S.err.push("Cached odds: " + e.message)),
+    jget("/log").then(d => S.log = d).catch(e => S.err.push("Play log: " + e.message)),
+    jget("/games").then(d => S.gl = d).catch(() => {}),
+  ]);   // all reads: none of these spend odds credits
+  try { await loadSlate(); } catch(e){ S.err.push("Schedule: " + e.message); }
+  compute();
+  S.loading = false; render();
+  saveSnapshots();
 }
 
-// ============================================================= manual odds pulls
-function creditEstimate(scope) {
-  if (scope === "lines") return 3;
-  const withEv = S.games.filter(g => g.event && !started(g)).length;
-  return (withEv || S.games.filter(g => !started(g)).length) * 3;
+/* ---- game predictions for "Is it helping?" (free; frozen at puck drop by the worker) ---- */
+function snapshot(g){
+  const mo = g.model; if (!mo) return null;
+  const dk = g.dk || {}, ms = g.ms || [];
+  const net = t => ms.filter(m => m.off === t).reduce((a,m) => a + m.gap, 0);
+  const tot = dk.total ?? null;
+  return { id:g.id, date:g.date, start:g.start, home:g.home, away:g.away,
+    m:{ pH:R(mo.pHome,4), lh:R(mo.lamH,3), la:R(mo.lamA,3), pO: tot != null ? R(probTotal(mo.outs,"Over",tot),4) : null },
+    p:{ pH:R(mo.pen.pHome,4), lh:R(mo.pen.lamH,3), la:R(mo.pen.lamA,3), pO: tot != null ? R(probTotal(mo.pen.outs,"Over",tot),4) : null },
+    mk:{ pH: dk.pH != null ? R(dk.pH,4) : null, tot, pO: dk.pOver != null ? R(dk.pOver,4) : null },
+    t:{ net: R(net(g.home) - net(g.away),3), sum: R(ms.reduce((a,m) => a + m.gap, 0),3) } };
 }
+async function saveSnapshots(){
+  const games = S.games.filter(g => new Date(g.start) > Date.now()).map(snapshot).filter(Boolean);
+  if (!games.length) return;
+  const sig = JSON.stringify(games), last = store.get("nhl.snapsig", null);
+  if (last && last.sig === sig && Date.now() - last.at < 20*60e3) return;
+  try { await jpost("/games", { games }); store.set("nhl.snapsig", { sig, at:Date.now() }); } catch(e) {}
+}
+
+/* ===================================================================== */
+/* MANUAL ODDS PULLS — the only thing that spends credits                 */
+/* ===================================================================== */
 const started = g => new Date(g.start).getTime() <= Date.now();
-function confirmPull(scope) {
-  const n = creditEstimate(scope);
-  sheet(`Pull ${scope}?`,
-    `<p>This spends about <b>${n} Odds API credits</b>${scope === "props" ? ` (3 per game × ${n/3} game${n/3 === 1 ? "" : "s"} that haven't started)` : " for the whole slate"}. Nothing ever pulls odds on its own — only this button.</p>`,
-    "Pull now", () => doPull(scope));
+function confirmPull(scope){
+  const left = S.games.filter(g => !started(g));
+  const withEv = left.filter(g => g.event).length;
+  const n = scope === "lines" ? 3 : (withEv || left.length) * 3;
+  showModal(`<h2>Pull ${scope === "lines" ? "game lines" : "player props"}</h2>
+    <p>${scope === "lines" ? "Moneyline, puck line and total for every game on this date."
+                           : "Shots on goal, points and anytime-goal props for every game that hasn't started."}</p>
+    <p><b>Cost: about ${n} Odds API credits</b>${scope === "props" ? ` (3 per game × ${n/3})` : " for the whole slate"}.
+       Nothing ever pulls odds on its own — only this button.</p>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn on" onclick="closeModal();doPull('${scope}')">Pull now</button>
+      <button class="btn" onclick="closeModal()">Cancel</button></div>`);
 }
-async function doPull(scope) {
-  const btn = document.getElementById(scope === "lines" ? "pullLines" : "pullProps");
-  btn.disabled = true; btn.textContent = "Pulling…";
+async function doPull(scope){
+  S.pulling = scope; render();
   try {
-    const body = { scope, date: S.date };
+    const body = { scope, date:S.date };
     if (scope === "props") body.eventIds = S.games.filter(g => g.event && !started(g)).map(g => g.event.id);
-    const r = await getJSON(CFG.WORKER + "/odds/pull", { method:"POST", headers:{ "Content-Type":"application/json", "X-Manual-Pull":"yes" }, body: JSON.stringify(body) });
+    const r = await jpost("/odds/pull", body, { "X-Manual-Pull":"yes" });
     S.odds = { lines:r.lines, props:r.props, meta:r.meta };
     compute();
     await logEdges(scope);
     toast(`Pulled ${scope} · ${r.cost ?? "?"} credits used`);
-  } catch (e) { toast(e.message, true); }
-  btn.disabled = false; btn.textContent = scope === "lines" ? "Pull lines" : "Pull props";
-  render();
+    saveSnapshots();
+  } catch(e){ toast(e.message, true); }
+  S.pulling = null; render();
 }
-async function logEdges(scope) {
+async function logEdges(scope){
   const plays = [];
   for (const g of S.games) {
     if (started(g) || !g.event) continue;
-    const list = scope === "lines" ? g.edges : g.props.list;
-    for (const e of list.filter(isPick)) plays.push({
-      id: [g.id, e.market, e.selection, e.point ?? "", e.player || ""].join("|"),
-      date: g.date, game_id: g.id, event_id: g.event.id, commence: g.start, scope,
-      home: g.home, away: g.away, market: e.market, selection: e.selection, point: e.point ?? null,
-      side: e.side || null, player: e.player || null, player_id: e.playerId || null,
-      label: e.label, open_price: e.price, model_p: +e.modelP.toFixed(4), final_p: +e.finalP.toFixed(4), ev: +e.ev.toFixed(4),
-    });
+    for (const e of (scope === "lines" ? g.edges : g.props.list).filter(isPick)) plays.push({
+      id:[g.id, e.market, e.selection, e.point ?? "", e.player || ""].join("|"),
+      date:g.date, game_id:g.id, event_id:g.event.id, commence:g.start, scope,
+      home:g.home, away:g.away, market:e.market, selection:e.selection, point:e.point ?? null,
+      side:e.side || null, player:e.player || null, player_id:e.playerId || null, label:e.label,
+      open_price:e.price, model_p:R(e.modelP,4), final_p:R(e.finalP,4), mkt_p:R(e.mktP,4), ev:R(e.ev,2), pen_model:S.usePen });
   }
   if (!plays.length) return;
-  try { await getJSON(CFG.WORKER + "/log", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ plays }) }); await loadLog(); }
-  catch (e) { toast("Logging failed: " + e.message, true); }
+  try { await jpost("/log", { plays }); S.log = await jget("/log"); } catch(e){ toast("Logging failed: " + e.message, true); }
 }
 
-// ============================================================= settle
-async function settleAll() {
-  const pending = S.log.plays.filter(p => !p.result && new Date(p.commence).getTime() < Date.now() - 4*3600e3);
-  if (!pending.length) return toast("Nothing waiting to settle.");
-  const byDate = {}; pending.forEach(p => (byDate[p.date] ||= []).push(p));
-  const results = [], box = {};
-  for (const [dt, plays] of Object.entries(byDate)) {
-    let sc; try { sc = await getJSON(`${CFG.WORKER}/nhl/score?date=${dt}`); } catch { continue; }
-    for (const p of plays) {
-      const gm = (sc.games || []).find(x => x.id === p.game_id);
-      if (!gm || !["OFF","FINAL"].includes(gm.gameState)) continue;
-      const h = gm.homeTeam.score, a = gm.awayTeam.score;
-      let r = null;
-      if (p.market === "h2h") r = (p.side === "home" ? h > a : a > h) ? "win" : "loss";
-      else if (p.market === "spreads") { const m = (p.side === "home" ? h - a : a - h) + Number(p.point); r = m > 0 ? "win" : m < 0 ? "loss" : "push"; }
-      else if (p.market === "totals") { const t = h + a, pt = Number(p.point); r = t === pt ? "push" : ((p.selection === "Over") === (t > pt) ? "win" : "loss"); }
-      else {
-        if (!box[p.game_id]) { try { box[p.game_id] = await getJSON(`${CFG.WORKER}/nhl/boxscore?id=${p.game_id}`); } catch { continue; } }
-        const pb = box[p.game_id].playerByGameStats || {};
-        const all = ["homeTeam","awayTeam"].flatMap(s => [...(pb[s]?.forwards||[]), ...(pb[s]?.defense||[])]);
-        const pl = all.find(x => String(x.playerId) === String(p.player_id));
-        const stat = !pl ? 0 : p.market === "player_shots_on_goal" ? (pl.sog ?? pl.shots ?? 0)
-          : p.market === "player_points" ? (pl.points ?? ((pl.goals||0)+(pl.assists||0))) : (pl.goals || 0);
-        if (!pl) { r = null; } // scratched / didn't play: leave for manual review
-        else if (p.selection === "Yes") r = stat >= 1 ? "win" : "loss";
-        else { const pt = Number(p.point); r = stat === pt ? "push" : ((p.selection === "Over") === (stat > pt) ? "win" : "loss"); }
-      }
-      if (r) results.push({ id: p.id, result: r });
+/* ===================================================================== */
+/* SETTLE — plays and game predictions                                    */
+/* ===================================================================== */
+async function settleAll(){
+  const cutoff = Date.now() - 4*3600e3;
+  const plays = S.log.plays.filter(p => !p.result && new Date(p.commence).getTime() < cutoff);
+  const games = Object.values(S.gl.games || {}).filter(g => !g.result && new Date(g.start).getTime() < cutoff);
+  const dates = new Set([...plays.map(p => p.date), ...games.map(g => g.date)]);
+  if (!dates.size) return toast("Nothing waiting to settle.");
+  const scores = {}, box = {};
+  for (const dt of dates) { try { scores[dt] = (await jget(`/nhl/score?date=${dt}`)).games || []; } catch(e) { scores[dt] = []; } }
+  const fin = (dt, id) => (scores[dt] || []).find(x => x.id === id && ["OFF","FINAL"].includes(x.gameState));
+  const pr = [], gr = [];
+  for (const p of plays) {
+    const gm = fin(p.date, p.game_id); if (!gm) continue;
+    const h = gm.homeTeam.score, a = gm.awayTeam.score;
+    let r = null;
+    if (p.market === "h2h") r = (p.side === "home" ? h > a : a > h) ? "win" : "loss";
+    else if (p.market === "spreads") { const m = (p.side === "home" ? h - a : a - h) + Number(p.point); r = m > 0 ? "win" : m < 0 ? "loss" : "push"; }
+    else if (p.market === "totals") { const t = h + a, pt = Number(p.point); r = t === pt ? "push" : ((p.selection === "Over") === (t > pt) ? "win" : "loss"); }
+    else {
+      if (!box[p.game_id]) { try { box[p.game_id] = await jget(`/nhl/boxscore?id=${p.game_id}`); } catch(e) { continue; } }
+      const pb = box[p.game_id].playerByGameStats || {};
+      const pl = ["homeTeam","awayTeam"].flatMap(s => [...(pb[s]?.forwards||[]), ...(pb[s]?.defense||[])]).find(x => String(x.playerId) === String(p.player_id));
+      if (!pl) continue;   // scratched: leave for review
+      const stat = p.market === "player_shots_on_goal" ? (pl.sog ?? pl.shots ?? 0) : p.market === "player_points" ? (pl.points ?? ((pl.goals||0)+(pl.assists||0))) : (pl.goals || 0);
+      if (p.selection === "Yes") r = stat >= 1 ? "win" : "loss";
+      else { const pt = Number(p.point); r = stat === pt ? "push" : ((p.selection === "Over") === (stat > pt) ? "win" : "loss"); }
     }
+    if (r) pr.push({ id:p.id, result:r });
   }
-  if (!results.length) return toast("No finished games to settle yet.");
-  await getJSON(CFG.WORKER + "/log/settle", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ results }) });
-  await loadLog(); toast(`Settled ${results.length} plays`); render();
-}
-async function toggleBet(id, bet) {
-  try { await getJSON(CFG.WORKER + "/log/bet", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ id, bet }) }); const p = S.log.plays.find(x => x.id === id); if (p) p.bet = bet; render(); }
-  catch (e) { toast(e.message, true); }
-}
-
-// ============================================================= ui helpers
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-const logo = ab => `<img class="logo" alt="${ab}" src="https://assets.nhle.com/logos/nhl/svg/${ab}_dark.svg" onerror="this.outerHTML='<span class=&quot;fallback&quot;>${ab}</span>'">`;
-const timeET = iso => new Date(iso).toLocaleTimeString("en-US",{ hour:"numeric", minute:"2-digit", timeZone:"America/New_York" });
-const ago = iso => { if (!iso) return "never"; const m = Math.max(0, Math.round((Date.now() - new Date(iso))/60000)); return m < 1 ? "just now" : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m/60)}h ago` : `${Math.round(m/1440)}d ago`; };
-function tileColor(rank) {
-  const t = (rank-1)/31; // 0 best
-  if (t < 0.5) { const a = 0.85 - t*1.3; return `background:rgba(90,200,250,${a.toFixed(2)});color:${a > .45 ? "#04121a" : "var(--text)"}`; }
-  const a = (t-0.5)*0.7; return `background:rgba(255,69,58,${a.toFixed(2)});color:var(--text)`;
-}
-const CAT_LABEL = { es_off:"5v5 O", es_def:"5v5 D", pp:"PP", pk:"PK", goalie:"Goalie" };
-function strip(ab) {
-  const r = S.L.R[ab]; if (!r || !r.rank) return "";
-  return `<div class="strip">${Object.keys(CAT_LABEL).map(c => `<div class="tile num" style="${tileColor(r.rank[c])}"><small>${CAT_LABEL[c]}</small>${r.rank[c]}</div>`).join("")}</div>`;
-}
-const INFO = {
-  slate: `<p>Each card is one game. The blue bar is how likely the <b>home</b> team is to win, by the model.</p>
-    <p><b>Edges</b> are bets where our number beats DraftKings' price by at least ${M.EV_MIN*100}%. No edges is normal — the model only speaks up when it disagrees with the market.</p>
-    <p><b>Projected score</b> is the average number of goals the model expects for each team.</p>
-    <p>The colored tiles are rankings out of 32 (1 = best). Blue = strong, red = weak.</p>`,
-  xg: `<p><b>Expected goals (xG)</b>: every shot gets a score for how likely it was to go in, based on where it came from and how it was taken. Add them up and you get a team's expected goals.</p>
-    <p>It's a better read on how well a team really played than the actual score, which has a lot of luck in it.</p>`,
-  goalie: `<p><b>Goals saved above expected</b>: how many goals a goalie stopped compared to an average goalie facing the same shots. Plus is good.</p>
-    <p>Goalies are streaky, so the model leans hard toward "average" until a goalie has faced a lot of shots.</p>
-    <p>Starters aren't officially announced until close to puck drop. The model guesses from recent starts. Tap a goalie to change it.</p>`,
-  bets: `<p><b>Moneyline (ML)</b>: just pick the winner, overtime and shootout included.</p>
-    <p><b>Puck line</b>: hockey's point spread, almost always 1.5 goals. <b>-1.5</b> = must win by 2 or more. <b>+1.5</b> = can lose by 1 and still win the bet.</p>
-    <p><b>Total</b>: combined goals by both teams. A shootout win counts as one goal.</p>
-    <p><b>Empty net</b>: a team losing late pulls its goalie for an extra skater, which leads to a lot of empty-net goals. That turns many 1-goal games into 2-goal games, and the model accounts for it.</p>`,
-  ratings: `<p><b>5v5</b> is normal play, five skaters each. It's most of the game.</p>
-    <p><b>Power play (PP)</b>: the other team has someone in the penalty box, so you have an extra skater. <b>Penalty kill (PK)</b>: the opposite.</p>
-    <p>Offense = quality chances created (expected goals per 60 minutes). Defense and PK = quality chances allowed (fewer is better).</p>
-    <p><b>Goalie</b> = how much better than average the team's goalies have been this season.</p>
-    <p><b>Overall</b> just adds the five ranks — lower is better.</p>`,
-  record: `<p>Every edge the model flags is logged automatically when you pull odds, whether you bet it or not. Flip the <b>Bet</b> switch on the ones you actually played.</p>
-    <p><b>CLV (closing line value)</b>: did the price move your way before the game? The closing line is the last odds pull before puck drop. Beating it consistently is the best early sign a model is good — more reliable than wins and losses over a small sample.</p>
-    <p>Units assume 1 unit per play at the logged DraftKings price.</p>`,
-};
-function infoBtn(key) { return `<button class="info" onclick="sheet('What am I looking at?', INFO['${key}'])">i</button>`; }
-
-function sheet(title, html, okLabel, onOk) {
-  const root = document.getElementById("sheetRoot");
-  root.innerHTML = `<div class="modal" style="z-index:60" onclick="if(event.target===this)closeSheet()"><div class="sheet small">
-    <div class="row"><div class="h1" style="font-size:20px">${esc(title)}</div><button class="btn x" onclick="closeSheet()">Close</button></div>
-    <div class="small" style="margin-top:8px">${html}</div>
-    ${okLabel ? `<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeSheet()">Cancel</button><button class="btn primary" id="okBtn">${esc(okLabel)}</button></div>` : ""}
-  </div></div>`;
-  if (okLabel) document.getElementById("okBtn").onclick = () => { closeSheet(); onOk(); };
-}
-function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
-function closeSheet(){ document.getElementById("sheetRoot").innerHTML = ""; }
-function toast(msg, bad) {
-  const t = document.createElement("div");
-  t.textContent = msg;
-  t.style.cssText = `position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:${bad?"#3a1513":"#13262f"};border:1px solid ${bad?"var(--bad)":"var(--accent)"};padding:10px 16px;border-radius:999px;z-index:99;font-size:15px`;
-  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
-}
-
-// ============================================================= views
-function banners() {
-  let h = "";
-  for (const e of S.err) h += `<div class="banner bad">${esc(e)}</div>`;
-  if (S.d) {
-    const built = S.d.meta.built_at, hrs = (Date.now() - new Date(built))/3600e3;
-    if (hrs > 36) h += `<div class="banner warn">Stats are ${Math.round(hrs/24)} days old — the nightly build may have failed. Check GitHub Actions.</div>`;
-    if ((S.d.meta.warnings||[]).length) h += `<div class="banner warn"><b>Data warnings from last build:</b> ${S.d.meta.warnings.slice(0,4).map(esc).join(" · ")}</div>`;
+  for (const g of games) {
+    const gm = fin(g.date, g.id); if (!gm) continue;
+    const lp = (gm.gameOutcome && gm.gameOutcome.lastPeriodType) || (gm.periodDescriptor && gm.periodDescriptor.periodType) || "REG";
+    gr.push({ id:g.id, hs:gm.homeTeam.score, as:gm.awayTeam.score, ot: lp !== "REG" });
   }
-  if (S.unmatchedEvents) h += `<div class="banner bad">${S.unmatchedEvents} game(s) in the odds didn't match tonight's schedule — likely a team-name mismatch. Their edges are missing.</div>`;
-  return h;
+  try {
+    if (pr.length) await jpost("/log/settle", { results:pr });
+    if (gr.length) await jpost("/games/settle", { results:gr });
+    [S.log, S.gl] = await Promise.all([jget("/log"), jget("/games")]);
+    toast(pr.length || gr.length ? `Settled ${pr.length} plays · ${gr.length} games` : "No finished games yet.");
+  } catch(e){ toast(e.message, true); }
+  render();
 }
-function shiftDate(n) { const d = new Date(S.date + "T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); S.date = d.toISOString().slice(0,10); S.main.innerHTML = `<p class="muted">Loading…</p>`; loadSlate().then(render).catch(e => { S.err=[e.message]; render(); }); }
-
-function viewSlate() {
-  const m = S.odds.meta || {};
-  const rem = m.remaining ? Object.values(m.remaining).reduce((a,b)=>a+b,0) : null;
-  const dLabel = new Date(S.date+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric",timeZone:"UTC"});
-  let h = banners() + `<div class="row" style="margin-bottom:14px">
-    <button class="btn" onclick="shiftDate(-1)">‹</button><div class="h1">${dLabel}</div><button class="btn" onclick="shiftDate(1)">›</button>
-    ${infoBtn("slate")}
-    <span class="muted small" style="margin-left:auto">Lines ${ago(m.lines_at)} · Props ${ago(m.props_at)}${rem != null ? ` · ${rem} credits left` : ""}</span></div>`;
-  if (!S.games.length) return h + `<div class="card muted">No games on this date.</div>`;
-  h += `<div class="grid">`;
-  for (const g of S.games) {
-    const mo = g.model;
-    if (!mo) { h += `<div class="card">${g.away} @ ${g.home}<div class="muted small">Missing team data.</div></div>`; continue; }
-    const picks = [...g.edges.filter(isPick), ...g.props.list.filter(isPick)].sort((a,b)=>b.ev-a.ev);
-    const pH = mo.pHome;
-    h += `<div class="card click" onclick="openGame(${g.id})">
-      <div class="row small muted"><span>${started(g) ? (g.state === "OFF" || g.state === "FINAL" ? "Final" : "Live") : timeET(g.start)}</span>
-        ${mo.gh.b2b || mo.ga.b2b ? `<span class="chip warn">Back-to-back</span>` : ""}</div>
-      <div class="teamrow">${logo(g.away)}<span class="tname">${g.away}</span><span class="small muted">${esc(mo.ga.name)} · ${mo.ga.conf}</span><span class="proj num">${mo.lamA.toFixed(1)}</span></div>
-      <div class="teamrow">${logo(g.home)}<span class="tname">${g.home}</span><span class="small muted">${esc(mo.gh.name)} · ${mo.gh.conf}</span><span class="proj num">${mo.lamH.toFixed(1)}</span></div>
-      <div class="wpbar"><span style="width:${(pH*100).toFixed(1)}%"></span><span style="width:${((1-pH)*100).toFixed(1)}%"></span></div>
-      <div class="row small"><span class="num">${g.home} ${pct(pH)}</span><span class="muted" style="margin-left:auto">OT ${pct(mo.pOT)}</span></div>
-      <div class="chips">${picks.length ? picks.slice(0,3).map(e => `<span class="chip edge" title="${esc(e.label)}">${e.gap ? "⚠ " : ""}${esc(e.label)} ${fmtOdds(e.price)} · +${(e.ev*100).toFixed(1)}%</span>`).join("") + (picks.length > 3 ? `<span class="chip">+${picks.length-3} more</span>` : "")
-        : `<span class="chip">${g.event ? "No edges" : "No odds pulled"}</span>`}</div>
-    </div>`;
-  }
-  return h + `</div>`;
+async function toggleBet(id, bet){
+  try { await jpost("/log/bet", { id, bet }); const p = S.log.plays.find(x => x.id === id); if (p) p.bet = bet; render(); }
+  catch(e){ toast(e.message, true); }
 }
 
-function edgeRows(list, showLam) {
-  if (!list.length) return `<p class="muted small">Nothing here yet.</p>`;
-  return `<table><thead><tr><th>Bet</th><th class="r">DK</th><th class="r">Our %</th><th class="r">Market</th><th class="r">Edge</th>${showLam?`<th class="r">Avg</th>`:""}<th></th></tr></thead><tbody>
-  ${list.map(e => `<tr>
-    <td>${esc(e.label)}${e.best ? `<div class="dim small">Best: ${esc(e.best.book)} ${fmtOdds(e.best.price)}</div>` : ""}</td>
-    <td class="r num">${fmtOdds(e.price)}</td><td class="r num">${pct(e.finalP)}</td><td class="r num">${pct(e.mktP)}</td>
-    <td class="r num ${e.ev >= M.EV_MIN ? "pos" : e.ev < 0 ? "neg" : ""}">${e.ev >= 0 ? "+" : ""}${(e.ev*100).toFixed(1)}%</td>
-    ${showLam?`<td class="r num muted">${e.lam.toFixed(2)}</td>`:""}
-    <td>${e.quarantine ? `<span class="chip bad">extreme — ignored</span>` : ""}${e.gap ? `<span class="chip bad">⚠ big gap</span>` : ""}${e.notDK ? `<span class="chip warn">not on DK</span>` : ""}${e.oneSided && !e.notDK ? `<span class="chip">one-sided</span>` : ""}</td>
-  </tr>`).join("")}</tbody></table>`;
+/* ===================================================================== */
+/* RENDER HELPERS                                                         */
+/* ===================================================================== */
+function teamBadge(t, size){
+  const col = (TEAMS[t] || [,"#48484a"])[1];
+  return `<span class="tb" style="width:${size}px;height:${size}px;--tc:${col};--tc2:${col};font-size:${Math.round(size*0.34)}px">`
+    + `<img src="https://assets.nhle.com/logos/nhl/svg/${t}_light.svg" alt="" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><b>${esc(t)}</b></span>`;
+}
+const timeET = iso => new Date(iso).toLocaleTimeString("en-US",{ hour:"numeric", minute:"2-digit", timeZone:"America/New_York" }) + " ET";
+const ago = iso => { if (!iso) return null; const m = Math.max(0, Math.round((Date.now() - new Date(iso))/60000)); return m < 1 ? "just now" : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m/60)}h ago` : `${Math.round(m/1440)}d ago`; };
+const evColor = v => v >= 6 ? "var(--gr)" : v >= 3 ? "var(--g)" : v >= 0 ? "var(--y)" : "var(--t3)";
+const dirOf = e => e.market === "totals" ? (e.selection === "Over" ? "over" : "under") : e.dir || "over";
+function toast(msg, bad){ const t = document.createElement("div"); t.className = "toast" + (bad ? " bad" : ""); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3500); }
+function closeDetail(){ $("detail").classList.remove("open"); S.game = null; }
+function closeModal(){ $("modal").classList.remove("open"); }
+function showModal(h){ $("mpanel").innerHTML = h; $("modal").classList.add("open"); }
+function goalieChips(g){
+  const mo = g.model; if (!mo) return [];
+  const out = [];
+  const saveH = -mo.gh.perShot * mo.shotsOnHome, saveA = -mo.ga.perShot * mo.shotsOnAway;  // goals allowed vs avg (− = good)
+  const diff = saveA - saveH;
+  if (Math.abs(diff) >= 0.15) out.push(["", `Goalie edge: ${diff > 0 ? g.home : g.away}`]);
+  for (const [t, gi] of [[g.away, mo.ga], [g.home, mo.gh]]) if (gi.backup) out.push(["bk", `Backup likely: ${t}`]);
+  return out;
 }
 
-function openGame(id) {
-  const g = S.games.find(x => x.id === id); if (!g || !g.model) return;
-  const mo = g.model, R = S.L.R, lg = S.L.lg;
-  const gopts = team => Object.values(S.d.goalies).filter(x => x.team === team).sort((a,b) => b.cur_shots - a.cur_shots)
-    .map(x => `<option value="${x.id}" ${x.id === (team === g.home ? mo.gh.id : mo.ga.id) ? "selected" : ""}>${esc(x.name)} (${x.gp} GP, ${x.cur_gsax >= 0 ? "+" : ""}${x.cur_gsax} GSAx)</option>`).join("");
-  const gl = (team, gi) => `<div class="card"><div class="row">${logo(team)}<b>${team}</b><span class="chip ${gi.conf === "likely" || gi.conf === "set by you" ? "acc" : "warn"}">${gi.conf}</span></div>
-    <div style="margin-top:8px"><select onchange="setGoalieOverride(${g.id},'${team}',this.value);compute();openGame(${g.id});render()"><option value="">Auto-pick</option>${gopts(team)}</select></div>
-    <div class="muted small" style="margin-top:6px">${esc(gi.reason)}</div>
-    <div class="small" style="margin-top:4px">Worth <b class="num">${(gi.perShot*29 >= 0 ? "-" : "+")}${Math.abs(gi.perShot*29).toFixed(2)}</b> goals allowed vs. an average goalie.</div></div>`;
-  const cmp = c => {
-    const rh = R[g.home].rank[c], ra = R[g.away].rank[c];
-    return `<tr><td>${CAT_LABEL[c]}</td><td class="r"><span class="tile num" style="${tileColor(ra)};display:inline-block;min-width:38px">${ra}</span></td><td class="r"><span class="tile num" style="${tileColor(rh)};display:inline-block;min-width:38px">${rh}</span></td></tr>`;
+/* ===================================================================== */
+/* RENDER                                                                 */
+/* ===================================================================== */
+function render(){
+  const dl = new Date(S.date + "T12:00:00Z").toLocaleDateString("en-US",{ weekday:"short", month:"short", day:"numeric", timeZone:"UTC" });
+  $("dLbl").textContent = dl;
+  $("minevV").textContent = "+" + S.minev.toFixed(1) + "%"; $("minev").value = S.minev; $("usePen").checked = S.usePen;
+  $("ctrlEdges").style.display = S.tab === "edges" ? "" : "none";
+  $("bLines").disabled = $("bProps").disabled = !!S.pulling || S.loading;
+  $("bLines").textContent = S.pulling === "lines" ? "↓ pulling…" : "↓ Pull lines";
+  $("bProps").textContent = S.pulling === "props" ? "↓ pulling…" : "↓ Pull props";
+  if (S.loading) { $("status").innerHTML = '<span class="spin"></span> loading…'; $("main").innerHTML = ""; return; }
+
+  const m = S.odds.meta || {}, rem = m.remaining ? Object.values(m.remaining).reduce((a,b)=>a+b,0) : null;
+  const built = S.d ? (Date.now() - new Date(S.d.meta.built_at)) / 3600e3 : null;
+  const st = [`<span>${S.games.length} games</span>`];
+  if (S.d) st.push(`<span class="${built > 36 ? "stale" : ""}">stats built ${ago(S.d.meta.built_at)}${built > 36 ? " — check the Actions tab" : ""}</span>`);
+  st.push(m.lines_at ? `<span>lines ${ago(m.lines_at)}</span>` : `<span class="stale">no lines pulled</span>`);
+  st.push(m.props_at ? `<span>props ${ago(m.props_at)}</span>` : `<span class="stale">no props pulled</span>`);
+  if (rem !== null) st.push(`<span>${rem} credits left</span>`);
+  st.push(`<span>picks from: ${S.usePen ? "model + penalties" : "normal model"}</span>`);
+  if (S.d && (S.d.meta.warnings || []).length) st.push(`<span class="stale">⚠ ${esc(S.d.meta.warnings[0])}${S.d.meta.warnings.length > 1 ? ` (+${S.d.meta.warnings.length-1} more)` : ""}</span>`);
+  if (S.unmatched) st.push(`<span style="color:var(--r);font-weight:600">✕ ${S.unmatched} odds game(s) didn't match the schedule — team-name mismatch</span>`);
+  for (const e of S.err) st.push(`<span style="color:var(--r);font-weight:600">✕ ${esc(e)}</span>`);
+  $("status").innerHTML = st.join("");
+  if (!S.d) { $("main").innerHTML = `<div class="empty"><b>Stats haven't loaded.</b><br><br>Run the nightly build once from the repo's Actions tab, then press ↺ Refresh.</div>`; return; }
+
+  if (S.tab === "edges") renderEdges();
+  else if (S.tab === "ratings") renderRatings();
+  else if (S.tab === "record") renderRecord();
+  else renderSlate();
+  if (S.game) openGame(S.game, true);
+}
+
+/* ---------- edges ---------- */
+let _edgeRows = [];
+function renderEdges(){
+  const all = S.games.flatMap(g => [...g.edges, ...g.props.list].map(e => ({ ...e, g })));
+  const picks = all.filter(isPick).sort((a,b) => b.ev - a.ev);
+  const q = all.filter(e => e.quarantine).length;
+  _edgeRows = picks;
+  if (!S.odds.lines && !Object.keys(S.odds.props || {}).length) {
+    $("main").innerHTML = `<div class="empty"><b>No odds loaded.</b><br><br>Press <b>↓ Pull lines</b> (about 3 credits) or <b>↓ Pull props</b> (about 3 per game).<br>Those buttons are the only things that spend credits.</div>`; return; }
+  if (!picks.length) {
+    $("main").innerHTML = `<div class="empty"><b>Nothing clears +${S.minev}% EV tonight.</b><br><br>${all.length} bets priced, none with an edge worth taking.
+      ${q ? `<br>${q} ignored as extreme (model over 90% or under 10% — almost always a bad input).` : ""}<br><br>A quiet board is a real answer.</div>`; return; }
+  $("main").innerHTML = `<div class="sechead">${picks.length} edge${picks.length === 1 ? "" : "s"} ≥ +${S.minev}% EV
+      <span style="float:right;text-transform:none;letter-spacing:0">of ${all.length} priced · graded at DraftKings</span></div>`
+    + picks.map((e, i) => { const d = dirOf(e);
+      return `<div class="erow ${d}" data-e="${i}"><div class="e-main">
+        <div class="e-top"><span class="e-name">${esc(e.player || e.label)}</span>
+          <span class="e-mkt">${e.scope === "props" ? PROP[e.market] : e.market === "h2h" ? "moneyline" : e.market === "spreads" ? "puck line" : "total"}</span>
+          ${e.player ? `<span class="e-dir ${d}">${e.selection === "Yes" ? "TO SCORE" : e.selection.toUpperCase() + " " + e.point}</span>` : ""}</div>
+        <div class="e-sub">${e.g.away} @ ${e.g.home} · <b>${am(e.price)}</b> DK${e.best ? ` <span class="bestp">· best ${am(e.best.price)} ${e.best.book}</span>` : ""}
+          · ours ${pct(e.finalP)} vs market ${pct(e.mktP)}${e.lam != null ? ` · avg ${R(e.lam,2)}` : ""}</div>
+        <div class="bdgs">${e.gap ? '<span class="bdg bad">⚠ big gap — check news</span>' : ""}${e.oneSided ? '<span class="bdg warn">1-sided</span>' : ""}</div></div>
+        <div class="e-num"><div class="e-ev" style="color:${evColor(e.ev)}">+${R(e.ev,1)}%</div><div class="e-pts">${R((e.finalP-e.mktP)*100,1) > 0 ? "+" : ""}${R((e.finalP-e.mktP)*100,1)} pts</div></div></div>`; }).join("")
+    + (q ? `<div class="note" style="margin-top:10px">${q} bet${q === 1 ? "" : "s"} ignored as extreme — a model that says 92% against a real market is reporting a bad input, not an edge.</div>` : "");
+  document.querySelectorAll(".erow").forEach(el => el.onclick = () => openGame(_edgeRows[+el.dataset.e].g.id));
+}
+
+/* ---------- slate ---------- */
+function matchStrip(g){
+  const ms = g.ms; if (!ms) return "";
+  return `<div class="mstrip" title="Matchups — tap for the game page">
+    <div class="mhead"><span>Matchups</span><span class="mkey"><i style="background:rgba(255,159,10,.8)"></i>offense edge<i style="background:rgba(10,132,255,.75)"></i>defense edge</span></div>
+    <div class="mgrid2">${ms.map(tileHtml).join("")}</div></div>`;
+}
+function tileHtml(m){
+  return `<div class="mcell ${m.hi ? "hi" : ""}" style="background:${gapHeat(m.gap)}">
+    <div class="k"><b>${m.off} ${UNIT[m.unit][0]}</b><span class="d">${gapTxt(m.gap)}</span></div>
+    <div class="big rk">${ord(m.rO)} <small>vs</small> ${ord(m.rD)}</div>
+    <div class="r">vs ${m.def} ${UNIT[m.unit][1]}</div>
+    ${m.flags.length ? `<div class="mxf">${m.flags.map(x => `<span>⚑ ${esc(x)}</span>`).join("")}</div>` : ""}</div>`;
+}
+function card(g){
+  const mo = g.model;
+  if (!mo) return `<div class="card"><div class="matchup">${g.away}<span class="at">@</span>${g.home}</div><div class="note">Missing team data.</div></div>`;
+  const nE = [...g.edges, ...g.props.list].filter(isPick).length, dk = g.dk || {}, L = live(mo);
+  const chips = [...goalieChips(g).map(([c,t]) => [c === "bk" ? "d" : "w", t])];
+  if (mo.gh.b2b || mo.ga.b2b) chips.push(["d", `Back-to-back: ${[mo.ga.b2b && g.away, mo.gh.b2b && g.home].filter(Boolean).join(", ")}`]);
+  if (Math.abs(mo.pen.pHome - mo.pHome) >= 0.02) chips.push(["o", `penalties ${mo.pen.pHome > mo.pHome ? g.home : g.away} +${Math.round(Math.abs(mo.pen.pHome - mo.pHome)*100)}`]);
+  if (g.edges.some(e => e.gap)) chips.push(["a", "⚠ model vs market gap"]);
+  const fin = ["OFF","FINAL"].includes(g.state), liveNow = started(g) && !fin;
+  return `<div class="card" data-id="${g.id}">
+    <div class="c-top"><div><div class="matchup">${teamBadge(g.away,30)}${g.away}<span class="at">@</span>${teamBadge(g.home,30)}${g.home}</div>
+      <div class="kick">${fin ? "Final" : liveNow ? "Live" : timeET(g.start)}</div></div>
+      <div class="comp">${g.event ? `<div class="comp-v" style="color:${nE ? "var(--g)" : "var(--t3)"}">${nE || "—"}</div><div class="comp-l">${nE === 1 ? "edge" : "edges"}</div>`
+                                   : `<div class="comp-l" style="margin-top:0">no odds</div>`}</div></div>
+    <div class="lines">
+      <div class="line"><div class="k">moneyline</div><div class="v">${dk.mlH != null ? `${g.home} ${am(dk.mlH)}` : "—"}</div></div>
+      <div class="line"><div class="k">total</div><div class="v">${dk.total ?? "—"}</div></div>
+      <div class="line"><div class="k">to OT</div><div class="v">${pct(mo.pOT)}</div></div></div>
+    <div class="teams">${[[g.away, mo.ga, L.lamA, 1-L.pHome, mo.shotsOnHome], [g.home, mo.gh, L.lamH, L.pHome, mo.shotsOnAway]].map(([t, gi, lam, wp, sh], i) => `
+      <div class="tm ${wp >= 0.5 ? "hot" : ""}">
+        <div class="tm-n"><span>${t}</span><span class="pts">${R(lam,1)}</span></div>
+        <div class="tm-r"><span>win</span><span>${pct(wp)}</span></div>
+        <div class="tm-r"><span>shots</span><span>${R(i ? mo.shotsOnAway : mo.shotsOnHome, 0)}</span></div>
+        <div class="tm-r"><span>goalie</span><span title="${esc(gi.reason)}">${esc(gi.name.split(" ").slice(-1)[0])}${gi.conf === "likely" || gi.conf === "set by you" ? "" : "?"}</span></div>
+      </div>`).join("")}</div>
+    ${matchStrip(g)}
+    <div class="chips" style="align-items:center">${chips.map(x => `<span class="chip ${x[0]}">${esc(x[1])}</span>`).join("")}<span class="card-go">Game page ›</span></div>
+  </div>`;
+}
+function renderSlate(){
+  $("main").innerHTML = S.games.length ? `<div class="grid">${S.games.map(card).join("")}</div>` : `<div class="empty">No games on this date.</div>`;
+  document.querySelectorAll(".card").forEach(el => el.onclick = () => openGame(+el.dataset.id));
+}
+
+/* ---------- lines to look at (cheat sheet) ---------- */
+function topSkaters(team, key, n){
+  return Object.values(S.d.skaters).filter(p => p.team === team && p.gp >= M.MIN_GP && p.toi >= M.MIN_TOI)
+    .sort((a,b) => (b[key]/b.min) * b.toi - (a[key]/a.min) * a.toi).slice(0, n);
+}
+function verdict(e, other){
+  if (!e) return { cls:"nm", txt:"no line posted" };
+  if (e.quarantine) return { cls:"nm", txt:"extreme — ignored" };
+  const sg = v => `${v > 0 ? "+" : ""}${R(v,1)}%`;
+  if (other && other.ev >= S.minev && !other.quarantine) return { cls:"flip", txt:`ratings point here → model prefers the other side · ${sg(other.ev)} EV`, flip:other };
+  if (e.ev >= S.minev) return { cls:"ag", txt:`model agrees · ${sg(e.ev)} EV`, back:true };
+  if (e.finalP - e.mktP < -0.01) return { cls:"dis", txt:`model disagrees · ${sg(e.ev)} EV` };
+  if (e.finalP - e.mktP > 0.005) return { cls:"nu", txt: e.ev < 0 ? `model likes it, DK price too steep · ${sg(e.ev)} EV` : `small edge, under your Min EV · ${sg(e.ev)} EV` };
+  return { cls:"none", txt:`no edge · ${sg(e.ev)} EV` };
+}
+function cheatSheet(g, ms){
+  if (!ms) return { n:0, html:"" };
+  const leans = ms.filter(m => Math.abs(m.gap) >= CS_MIN).sort((a,b) => Math.abs(b.gap) - Math.abs(a.gap));
+  const cnt = { backs:0, flips:0 }, out = [], haveProps = g.props.pulled, haveLines = !!g.dk;
+  const lineRow = (label, mkLbl, e, other, dir, fallback) => {
+    const v = e ? verdict(e, other) : { cls:"nm", txt:fallback };
+    if (v.back) cnt.backs++; if (v.flip) cnt.flips++;
+    const show = v.flip ? v.flip : e;
+    const d = show ? dirOf(show) : dir;
+    const shownLabel = v.flip && show.market === "h2h" ? show.team : v.flip && show.market === "totals" ? `${g.away} @ ${g.home}` : label;
+    return `<div class="cs-l ${v.cls}"><span class="cs-n">${esc(shownLabel)}<span class="cs-m">${mkLbl}</span></span>
+      <span class="e-dir ${d}">${show ? (show.market === "h2h" ? "ML" : show.selection === "Yes" ? "SCORE" : (show.selection[0] + " " + (show.point ?? ""))) : (dir === "over" ? "O" : "U")}</span>
+      <span class="cs-p">${show ? `${am(show.price)} DK` : "—"}</span><span class="cs-v ${v.cls}">${v.txt}</span></div>`;
   };
-  const homeAdv = ((M.HOME-1)*lg.xg60).toFixed(2);
-  const pr = g.props;
-  const html = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">
-    <div class="row"><div class="h1">${g.away} @ ${g.home}</div><span class="muted">${timeET(g.start)}</span><button class="btn x" onclick="closeModal()">Close</button></div>
-    <div class="row" style="margin-top:12px;gap:24px">
-      <div><div class="muted small">Projected score</div><div class="h1 num">${g.away} ${mo.lamA.toFixed(2)} – ${mo.lamH.toFixed(2)} ${g.home}</div></div>
-      <div><div class="muted small">Win chance (model)</div><div class="h1 num">${g.away} ${pct(mo.pAway)} · ${g.home} ${pct(mo.pHome)}</div></div>
-      <div><div class="muted small">Goes to OT</div><div class="h1 num">${pct(mo.pOT)}</div></div>
-    </div>
-    <div class="row"><div class="h2">Game bets</div>${infoBtn("bets")}</div>
-    <p class="dim small" style="margin-top:-4px">"Our %" mixes the model (${pct(blendW(mo.gp))} of the vote) with DraftKings' line. ⚠ big gap = model and market disagree a lot — usually means news the model doesn't know (goalie, injury).</p>
-    ${g.event ? edgeRows([...g.edges].sort((a,b)=>b.ev-a.ev)) : `<p class="muted small">No lines pulled yet. Tap <b>Pull lines</b> up top.</p>`}
-    <div class="row"><div class="h2">Goalies</div>${infoBtn("goalie")}</div>
-    <div class="grid">${gl(g.away, mo.ga)}${gl(g.home, mo.gh)}</div>
-    <div class="row"><div class="h2">Matchup ranks</div>${infoBtn("ratings")}</div>
-    <div class="card"><table><thead><tr><th></th><th class="r">${g.away}</th><th class="r">${g.home}</th></tr></thead><tbody>${Object.keys(CAT_LABEL).map(cmp).join("")}</tbody></table></div>
-    <div class="h2">Why the model thinks this</div>
-    <div class="why">
-      <div class="card"><b>Counted in the numbers</b><ul>
-        <li>Quality chances each team creates and allows, all season ${infoBtn("xg")}</li>
-        <li>Starting goalies: ${esc(mo.ga.name)} and ${esc(mo.gh.name)}</li>
-        <li>Home ice: about +${homeAdv} goals for ${g.home}</li>
-        <li>Empty-net goals and overtime/shootout</li>
-        <li>Market lean: the model gets ${pct(blendW(mo.gp))} of the vote, DraftKings gets the rest (more trust as the season goes on)</li>
-      </ul></div>
-      <div class="card"><b>Not counted — check yourself</b><ul>
-        ${mo.gh.b2b || mo.ga.b2b ? `<li class="warn" style="color:var(--warn)">Back-to-back: ${[mo.ga.b2b && g.away, mo.gh.b2b && g.home].filter(Boolean).join(" & ")} played last night (tired legs aren't modeled; the goalie switch is)</li>` : ""}
-        <li>Injuries and healthy scratches</li>
-        <li>Confirmed starting goalie (the pick above is a guess unless you set it)</li>
-        <li>Line changes and trades since last night's data build</li>
-        <li>Hot or cold shooting luck</li>
-      </ul></div>
-    </div>
-    <div class="h2">Player props</div>
-    ${!pr.pulled ? `<p class="muted small">No props pulled yet. Tap <b>Pull props</b> up top.</p>` :
-      `${pr.unmatched.size ? `<div class="banner warn">${pr.unmatched.size} player name(s) didn't match our stats: ${[...pr.unmatched].slice(0,6).map(esc).join(", ")}</div>` : ""}
-       ${pr.lowVol ? `<p class="dim small">${pr.lowVol} prop(s) hidden for players with fewer than ${M.MIN_GP} games or under ${M.MIN_TOI} minutes a night.</p>` : ""}
-       ${edgeRows(pr.list.slice(0,40), true)}`}
-  </div></div>`;
-  document.getElementById("modalRoot").innerHTML = html;
+  const findProp = (p, mk, sel) => g.props.list.find(e => e.playerId === p.id && e.market === mk && e.selection === sel && !e.notDK);
+  for (const m of leans) {
+    const dir = m.gap > 0 ? "over" : "under", rows = [];
+    // the side: offense edge → that team, defense edge → the defending team
+    const side = m.gap > 0 ? m.off : m.def, sk = side === g.home ? "home" : "away";
+    const ml = g.edges.find(e => e.market === "h2h" && e.side === sk), mlo = g.edges.find(e => e.market === "h2h" && e.side !== sk);
+    rows.push(lineRow(side, "moneyline", ml, mlo, "over", haveLines ? "no DK line" : "pull lines for prices"));
+    for (const p of topSkaters(m.off, m.unit === "pp" ? "pts" : "sog", 2)) {
+      const mk = m.unit === "pp" ? "player_points" : "player_shots_on_goal";
+      const e = findProp(p, mk, dir === "over" ? "Over" : "Under"), o = findProp(p, mk, dir === "over" ? "Under" : "Over");
+      rows.push(lineRow(p.name, PROP[mk], e, o, dir, haveProps ? "no line posted" : "pull props for prices"));
+    }
+    out.push(`<div class="cs-t"><div class="cs-h"><b>${m.off} ${UNIT[m.unit][0]}</b> ${ord(m.rO)} vs ${m.def} ${UNIT[m.unit][1]} ${ord(m.rD)}
+        <span class="${m.gap > 0 ? "cs-up" : "cs-dn"}">${gapTxt(m.gap)} goals → lean ${m.gap > 0 ? m.off + " / overs" : m.def + " / unders"}</span>
+        ${m.flags.map(f => `<span class="cs-f">⚑ ${esc(f)}</span>`).join("")}</div>${rows.join("")}</div>`);
+  }
+  const net = t => ms.filter(m => m.off === t).reduce((a,m) => a + m.gap, 0), nA = net(g.away), nH = net(g.home);
+  const tDir = nA > 0 && nH > 0 && ms.some(m => m.gap >= CS_MIN) ? "over" : nA < 0 && nH < 0 && ms.some(m => m.gap <= -CS_MIN) ? "under" : null;
+  if (tDir) {
+    const sel = tDir === "over" ? "Over" : "Under";
+    const e = g.edges.find(x => x.market === "totals" && x.selection === sel), o = g.edges.find(x => x.market === "totals" && x.selection !== sel);
+    out.push(`<div class="cs-t"><div class="cs-h"><b>Game total</b> both offenses ${tDir === "over" ? "ahead of" : "behind"} the defenses they face
+      <span class="${tDir === "over" ? "cs-up" : "cs-dn"}">${pp(nA)} / ${pp(nH)} → lean ${tDir.toUpperCase()}</span></div>
+      ${lineRow(`${g.away} @ ${g.home}`, "total", e, o, tDir, haveLines ? "no DK total" : "pull lines for prices")}</div>`);
+  }
+  if (!out.length) return { n:0, html:"" };
+  const n = leans.length + (tDir ? 1 : 0);
+  const any = haveLines || haveProps;
+  const verdictTxt = !any ? "" : cnt.backs || cnt.flips
+    ? `<div class="cs-sum ok">${[cnt.backs && `${cnt.backs} line${cnt.backs > 1 ? "s" : ""} the model backs (green)`, cnt.flips && `${cnt.flips} where the model likes the other side`].filter(Boolean).join(" · ")}.</div>`
+    : `<div class="cs-sum">Nothing to bet here: the model doesn't back any of these at DraftKings prices. The mismatches look priced in.</div>`;
+  return { n, backs:cnt.backs, flips:cnt.flips, html: verdictTxt + out.join("") + `<div class="cs-note">Ratings point the direction; the tag is what the
+    model says about that side at DraftKings prices. Only <b>green</b> rows clear your Min EV. The ratings themselves never change a pick.</div>` };
 }
-
-function viewRatings() {
-  const R = S.L.R, rows = Object.keys(R).sort((a,b) => R[a].overall - R[b].overall);
-  return banners() + `<div class="row" style="margin-bottom:12px"><div class="h1">Team Ratings</div>${infoBtn("ratings")}
-    <span class="muted small" style="margin-left:auto">Updated ${ago(S.d.meta.built_at)}</span></div>
-    <div class="card" style="overflow-x:auto"><table class="heat"><thead><tr><th>Team</th>${Object.values(CAT_LABEL).map(c=>`<th style="text-align:center">${c}</th>`).join("")}<th style="text-align:center">Overall</th></tr></thead><tbody>
-    ${rows.map((a,i) => `<tr><td><div class="row" style="gap:8px">${logo(a)}<b>${a}</b><span class="dim small">${R[a].gp} GP</span></div></td>
-      ${Object.keys(CAT_LABEL).map(c => `<td><span class="tile num" style="${tileColor(R[a].rank[c])};display:block">${R[a].rank[c]}</span></td>`).join("")}
-      <td><span class="tile num" style="${tileColor(i+1)};display:block">${i+1}</span></td></tr>`).join("")}
-    </tbody></table></div>`;
+function csBlock(g, ms){
+  const c = cheatSheet(g, ms); if (!c.n) return "";
+  return `<details class="cs" data-g="${g.id}" ${S.csOpen.has(g.id) ? "open" : ""}><summary>Lines to look at
+    <span class="cs-c">${c.n} lean${c.n > 1 ? "s" : ""}</span>${!(g.dk || g.props.pulled) ? "" : c.backs || c.flips ? `<span class="cs-c ok">${c.backs + c.flips} the model backs</span>` : `<span class="cs-c none">0 the model backs</span>`}
+    <span class="cv">›</span></summary><div class="cs-b">${c.html}</div></details>`;
 }
-
-function viewRecord() {
-  const all = S.log.plays.slice().sort((a,b) => (b.commence||"").localeCompare(a.commence||""));
-  const list = S.betsOnly ? all.filter(p => p.bet) : all;
-  const settled = list.filter(p => p.result);
-  const w = settled.filter(p => p.result === "win").length, l = settled.filter(p => p.result === "loss").length, pu = settled.filter(p => p.result === "push").length;
-  const units = settled.reduce((s,p) => s + (p.result === "win" ? dec(p.open_price)-1 : p.result === "loss" ? -1 : 0), 0);
-  const withClose = list.filter(p => p.close_price != null);
-  const clv = withClose.length ? withClose.reduce((s,p) => s + (imp(p.close_price) - imp(p.open_price)), 0)/withClose.length : null;
-  const beat = withClose.filter(p => imp(p.close_price) > imp(p.open_price)).length;
-  return banners() + `<div class="row" style="margin-bottom:12px"><div class="h1">Record</div>${infoBtn("record")}
-      <label class="small" style="margin-left:auto"><input type="checkbox" ${S.betsOnly?"checked":""} onchange="S.betsOnly=this.checked;render()"> Bets only</label>
-      <button class="btn" onclick="settleAll()">Settle finished games</button></div>
-    <div class="row" style="margin-bottom:14px">
-      <div class="stat"><span class="muted small">Record</span><b class="num">${w}-${l}${pu?`-${pu}`:""}</b></div>
-      <div class="stat"><span class="muted small">Units</span><b class="num ${units>=0?"pos":"neg"}">${units>=0?"+":""}${units.toFixed(2)}</b></div>
-      <div class="stat"><span class="muted small">Avg CLV</span><b class="num ${clv==null?"":clv>=0?"pos":"neg"}">${clv==null?"–":(clv>=0?"+":"")+(clv*100).toFixed(1)+" pts"}</b></div>
-      <div class="stat"><span class="muted small">Beat the close</span><b class="num">${withClose.length?`${beat}/${withClose.length}`:"–"}</b></div>
-      <div class="stat"><span class="muted small">Logged</span><b class="num">${list.length}</b></div>
-    </div>
-    ${settled.length < 30 ? `<div class="banner note">Small sample (${settled.length} settled). Under 30 plays tells you almost nothing — watch CLV first.</div>` : ""}
-    <div class="card" style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Play</th><th class="r">Open</th><th class="r">Close</th><th class="r">Edge</th><th>Result</th><th>Bet</th></tr></thead><tbody>
-    ${list.map(p => `<tr><td class="num small">${p.date}</td><td>${esc(p.label)}<div class="dim small">${p.away} @ ${p.home}</div></td>
-      <td class="r num">${fmtOdds(p.open_price)}</td><td class="r num">${fmtOdds(p.close_price)}</td><td class="r num">+${(p.ev*100).toFixed(1)}%</td>
-      <td>${p.result ? `<span class="chip ${p.result==="win"?"edge":p.result==="loss"?"bad":""}">${p.result}</span>` : `<span class="dim small">pending</span>`}</td>
-      <td><input type="checkbox" ${p.bet?"checked":""} data-id="${esc(p.id)}" onchange="toggleBet(this.dataset.id, this.checked)"></td></tr>`).join("") || `<tr><td colspan="7" class="muted">Nothing logged yet. Edges get logged when you pull odds.</td></tr>`}
-    </tbody></table></div>`;
-}
-
-function render() {
-  if (!S.main) return;
-  if (!S.d) { S.main.innerHTML = banners() + `<div class="card">Stats files haven't loaded. Run the nightly build once from GitHub Actions.</div>`; return; }
-  S.main.innerHTML = S.tab === "slate" ? viewSlate() : S.tab === "ratings" ? viewRatings() : viewRecord();
-}
-
-// ============================================================= boot
-if (typeof document !== "undefined") {
-  S.main = document.getElementById("main");
-  document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
-    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
-    S.tab = b.dataset.tab; render();
+function wireCheat(root){
+  (root || document).querySelectorAll("details.cs").forEach(d => {
+    d.onclick = ev => ev.stopPropagation();
+    d.ontoggle = () => { const id = +d.dataset.g; if (d.open) S.csOpen.add(id); else S.csOpen.delete(id); };
   });
-  document.getElementById("pullLines").onclick = () => confirmPull("lines");
-  document.getElementById("pullProps").onclick = () => confirmPull("props");
-  (async () => {
-    try { await loadData(); } catch (e) { S.err.push("Stats files: " + e.message); }
-    await Promise.all([loadOdds(), loadLog()]);   // reads cache only -- never spends credits
-    try { await loadSlate(); } catch (e) { S.err.push("Schedule: " + e.message); }
-    render();
-  })();
+}
+
+/* ---------- game page ---------- */
+function openGame(id, keepScroll){
+  const g = S.games.find(x => x.id === id); if (!g || !g.model) return;
+  S.game = id;
+  const mo = g.model, dk = g.dk || {};
+  const gsel = (team, gi) => `<select class="gsel" onchange="setGoalie(${g.id},'${team}',this.value)"><option value="">Auto-pick (${esc(gi.conf === "set by you" ? "off" : gi.name)})</option>
+    ${Object.values(S.d.goalies).filter(x => x.team === team).sort((a,b) => b.cur_shots - a.cur_shots)
+      .map(x => `<option value="${x.id}" ${x.id === gi.id && gi.conf === "set by you" ? "selected" : ""}>${esc(x.name)} · ${x.gp} GP · ${pp(x.cur_gsax,1)} GSAx</option>`).join("")}</select>`;
+  const gbox = (team, gi, shots) => `<div class="gbox" style="margin:0;background:var(--bg3);border:none">
+    <div style="display:flex;align-items:center;gap:8px">${teamBadge(team,26)}<b style="font-family:var(--fc);font-size:20px">${esc(gi.name)}</b>
+      <span class="bdg ${gi.conf === "likely" || gi.conf === "set by you" ? "info" : "warn"}">${gi.conf}</span></div>
+    <div class="note" style="margin-top:6px">${esc(gi.reason)} Worth <b>${pp(gi.perShot * shots)}</b> goals saved tonight vs an average goalie.</div>${gsel(team, gi)}</div>`;
+  const row = (l, a, h, hl) => `<tr><td>${l}</td><td class="${hl ? "hl" : ""}">${a}</td><td class="${hl ? "hl" : ""}">${h}</td></tr>`;
+  const dH = mo.pen.dH, dA = mo.pen.dA;
+  const pr = g.props, edges = [...g.edges].sort((a,b) => b.ev - a.ev);
+  const edgeTbl = list => list.length ? `<table><tr><th>Bet</th><th>DK</th><th>Ours</th><th>Market</th><th>EV</th></tr>${list.map(e => `<tr>
+      <td>${esc(e.label)}${e.best ? `<div style="font-size:12.5px;color:var(--t3)">best ${am(e.best.price)} ${e.best.book}</div>` : ""}
+        ${e.quarantine ? ' <span class="bdg bad">extreme</span>' : ""}${e.gap ? ' <span class="bdg bad">⚠ gap</span>' : ""}${e.notDK ? ' <span class="bdg warn">not on DK</span>' : ""}</td>
+      <td>${am(e.price)}</td><td>${pct(e.finalP)}</td><td>${pct(e.mktP)}</td>
+      <td style="color:${isPick(e) ? "var(--gr)" : e.ev < 0 ? "var(--t3)" : "var(--y)"};font-weight:${isPick(e) ? 700 : 400}">${e.ev > 0 ? "+" : ""}${R(e.ev,1)}%</td></tr>`).join("")}</table>` : "";
+  const cs = cheatSheet(g, g.ms);
+  $("dpanel").innerHTML = `<div class="dhead">${teamBadge(g.away,30)}${teamBadge(g.home,30)}<h2>${g.away} @ ${g.home}</h2>
+      <span style="color:var(--t3);font-size:14px">${timeET(g.start)}</span><div class="spacer"></div>
+      <button class="btn" onclick="closeDetail()" aria-label="Close">✕</button></div>
+    <div class="sec"><h3>Projection</h3><table><tr><th></th><th>${g.away}</th><th>${g.home}</th></tr>
+      ${row("Model goals", R(mo.lamA,2), R(mo.lamH,2))}
+      ${row("Model win", pct(mo.pAway), pct(mo.pHome), !S.usePen)}
+      ${row("+ penalties: goals", R(mo.pen.lamA,2), R(mo.pen.lamH,2))}
+      ${row("+ penalties: win", pct(mo.pen.pAway), pct(mo.pen.pHome), S.usePen)}
+      ${row("Power-play minutes tonight", `${R(dA.exp,1)} <span style="color:var(--t3)">(usual ${R(dA.exp - dA.min,1)})</span>`, `${R(dH.exp,1)} <span style="color:var(--t3)">(usual ${R(dH.exp - dH.min,1)})</span>`)}
+      ${dk.pH != null ? row("DraftKings win (no vig)", pct(1 - dk.pH), pct(dk.pH)) : ""}
+      ${row("Shots on goal", R(mo.shotsOnHome,0), R(mo.shotsOnAway,0))}
+      </table><div class="note" style="margin-top:6px">Goes to overtime ${pct(mo.pOT)}. Picks use the <b>${S.usePen ? "model + penalties" : "normal model"}</b>
+      (change it on the Edges tab). Our % then mixes in DraftKings' line — the model gets ${pct(blendW(mo.gp))} of the vote.</div></div>
+    <div class="sec"><h3>Game bets</h3>${g.event ? edgeTbl(edges) || '<div class="note">No DraftKings lines for this game.</div>' : '<div class="note">No lines pulled yet — tap ↓ Pull lines.</div>'}</div>
+    <div class="sec"><h3>Goalies</h3><div class="mgrid">${gbox(g.away, mo.ga, mo.shotsOnAway)}${gbox(g.home, mo.gh, mo.shotsOnHome)}</div></div>
+    <div class="sec"><h3>Matchups</h3>${g.ms ? `<div class="mgrid2">${g.ms.map(tileHtml).join("")}</div>
+      <div class="note" style="margin-top:8px">Each tile: that offense's rank vs the defense it faces (out of 32), and how many goals per game the matchup adds (▲, orange) or takes away (▼, blue) compared with average. Power-play tiles count how often each team draws and takes penalties.</div>` : '<div class="note">Ratings not available.</div>'}
+      ${cs.n ? `<div style="margin-top:12px"><h3 style="font-size:12.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin:0 0 8px">Lines to look at</h3><div class="cs-b" style="padding:0">${cs.html}</div></div>` : ""}</div>
+    <div class="sec"><h3>Why this number</h3><div class="note">
+      <div>✓ Quality chances each team creates and allows, all season</div>
+      <div>✓ Starting goalies: ${esc(mo.ga.name)} and ${esc(mo.gh.name)}</div>
+      <div>✓ Home ice (about +${R((M.HOME-1)*S.L.lg.xg60,2)} goals for ${g.home})</div>
+      <div>✓ Empty-net goals and overtime/shootout</div>
+      <div>${S.usePen ? "✓" : "◦"} Penalties: ${g.away} ${pp(dA.goals)} and ${g.home} ${pp(dH.goals)} goals from tonight's expected power-play time ${S.usePen ? "" : "<i>(shown only — picks use the normal model)</i>"}</div></div>
+      <h3 style="margin-top:12px">Not in the model — check yourself</h3><div class="note" style="opacity:.92">
+      ${mo.gh.b2b || mo.ga.b2b ? `<div style="color:var(--y)">• Back-to-back: ${[mo.ga.b2b && g.away, mo.gh.b2b && g.home].filter(Boolean).join(" & ")} played last night (tired legs aren't modeled; the goalie switch is)</div>` : ""}
+      <div>• Injuries and healthy scratches</div><div>• Confirmed starting goalie (the pick above is a guess unless you set it)</div>
+      <div>• Line changes and trades since last night's data build</div><div>• Hot or cold shooting luck</div></div></div>
+    <div class="sec"><h3>Player props</h3>${!pr.pulled ? '<div class="note">No props pulled yet — tap ↓ Pull props.</div>'
+      : `${pr.unmatched.size ? `<div class="warn" style="margin-bottom:8px"><b>${pr.unmatched.size} name(s) didn't match our stats:</b> ${[...pr.unmatched].slice(0,6).map(esc).join(", ")}</div>` : ""}
+         ${edgeTbl(pr.list.slice(0, 40))}${pr.lowVol ? `<div class="note" style="margin-top:6px">${pr.lowVol} prop(s) hidden: under ${M.MIN_GP} games or ${M.MIN_TOI} minutes a night.</div>` : ""}`}</div>`;
+  $("detail").classList.add("open");
+  if (!keepScroll) $("dpanel").scrollTop = 0;
+}
+function setGoalie(gameId, team, id){
+  store.set(`nhl.gov.${gameId}.${team}`, id || null);
+  compute(); render(); openGame(gameId, true);
+}
+
+/* ---------- team ratings tab ---------- */
+const RK_VIEWS = [["grid","Grid"],["table","Table"],["cards","Cards"],["match","Matchups"]];
+function renderRatings(){
+  const RV = ratingsView(S.rkWin), RT = S.d.ratings;
+  const winTxt = RV.win !== "season" && RT.windows[RV.win] ? (() => { const t = Object.values(RV.teams)[0]; return `last ${RV.win} games per team`; })() : "season";
+  const head = `<div class="rkpage"><div class="rkhead">
+      <div style="flex:1;min-width:220px"><h1 class="rkt">Team Ratings</h1>
+        <div class="rks">Who creates chances and who stops them · ${winTxt}</div></div>
+      <button type="button" class="btn" onclick="showRatingsInfo()">ⓘ How these work</button>
+      <div class="seg">${RK_VIEWS.map(([v,l]) => `<button type="button" data-view="${v}" class="${S.rkView === v ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    <div class="rkwin"><span class="wl">Built from</span><div class="seg">
+      ${[["5","Last 5"],["10","Last 10"],["season","Season"]].map(([v,l]) => `<button type="button" data-win="${v}" class="${S.rkWin === v ? "on" : ""}"
+        ${RV.hasWin(v) ? "" : `disabled title="Available once every team has played more than ${v} games"`}>${l}</button>`).join("")}</div>
+      <span class="wn">${RT.opp_adjusted ? "Opponents judged on their full season" : "Not opponent-adjusted yet (game files unavailable)"}${RT.through ? ` · through ${fmtD(RT.through)}` : ""} · all four views follow this</span></div>`;
+  let body = S.rkView === "table" ? ratingsTable(RV) : S.rkView === "cards" ? ratingsCards(RV) : S.rkView === "match" ? ratingsMatchups(RV) : ratingsGrid(RV);
+  $("main").innerHTML = head + body + `<div class="note" style="margin-top:14px">Every number is goals per game better (+) or worse (−) than an average team.
+    Early-season numbers are pulled toward average. These don't change any pick — the "model + penalties" check on the Record tab tracks whether they'd help.</div></div>`;
+  document.querySelectorAll("[data-view]").forEach(el => el.onclick = () => { S.rkView = el.dataset.view; store.set("nhl.rkview", S.rkView); render(); });
+  document.querySelectorAll("[data-win]").forEach(el => el.onclick = () => { if (el.disabled) return; S.rkWin = el.dataset.win; store.set("nhl.rkwin", S.rkWin); render(); });
+  document.querySelectorAll("[data-rk]").forEach(el => el.onclick = ev => { ev.stopPropagation(); const k = el.dataset.rk;
+    if (S.rkSort === k) S.rkDir = -S.rkDir; else { S.rkSort = k; S.rkDir = -1; } render(); });
+  const mxs = $("mxSort"); if (mxs) mxs.onchange = () => { S.mxSort = mxs.value; store.set("nhl.mxsort", S.mxSort); render(); };
+  document.querySelectorAll(".mxrow").forEach(el => el.onclick = ev => { if (ev.target.closest(".cs")) return; openGame(+el.dataset.g); });
+  wireCheat();
+}
+function rkRows(RV){
+  const k = S.rkSort, d = S.rkDir, val = t => k === "overall" ? RV.teams[t].total : RV.teams[t].imp[k];
+  return [...RV.list].sort((a,b) => k === "team" ? a.localeCompare(b) * -d : ((val(a) - val(b)) * d || a.localeCompare(b)));
+}
+const rkHead = (k, l) => `<button type="button" class="rkh ${S.rkSort === k ? "on" : ""}" data-rk="${k}">${l}${S.rkSort === k && k !== "team" ? (S.rkDir < 0 ? " ↓" : " ↑") : ""}</button>`;
+function ratingsGrid(RV){
+  return `<div class="hkey"><span>Best</span><i></i><span>Worst</span><em>Big number = rank out of 32 · small = goals per game vs average</em></div>
+    <div class="hg hg-h"><div></div>${rkHead("team","Team")}${RK_UNITS.map(([u,s,l]) => rkHead(u, `<span class="lg">${l}</span><span class="sm">${s}</span>`)).join("")}${rkHead("overall","Overall")}</div>
+    ${rkRows(RV).map((t,i) => { const v = RV.teams[t];
+      return `<div class="hg hg-r"><div class="hn">${i+1}</div><div class="ht">${teamBadge(t,30)}<span class="ab">${t}</span></div>
+        ${RK_UNITS.map(([u]) => `<div class="hc" style="background:${heat(RV.rank[u][t])}"><b>${ord(RV.rank[u][t])}</b><span>${pp(v.imp[u])}</span></div>`).join("")}
+        <div class="hc ov" style="border-color:${RV.rank.overall[t] <= 8 ? "var(--g)" : RV.rank.overall[t] >= 25 ? "var(--bl)" : "var(--b2)"}"><b>${ord(RV.rank.overall[t])}</b><span>${pp(v.total)}</span></div></div>`; }).join("")}`;
+}
+function ratingsTable(RV){
+  const cell = (u,t) => { const x = RV.teams[t].imp[u], k = RV.rank[u][t], col = x >= 0.03 ? "var(--gr)" : x <= -0.03 ? "var(--r)" : "var(--t2)";
+    return `<td><div class="tc"><div class="tbar"><i style="width:${Math.round(100*(33-k)/32)}%;background:${col}"></i></div><small>${ord(k)}</small><b style="color:${col}">${pp(x)}</b></div></td>`; };
+  return `<div class="rwrap"><table class="rtbl rk2"><tr><th>#</th><th>${rkHead("team","Team")}</th>${RK_UNITS.map(([u,,l]) => `<th>${rkHead(u,l)}</th>`).join("")}<th>${rkHead("overall","Overall")}</th><th>PP min drawn / taken</th><th>G</th></tr>
+    ${rkRows(RV).map((t,i) => { const v = RV.teams[t]; return `<tr><td class="n">${i+1}</td><td class="nm"><span class="ht">${teamBadge(t,26)}<span class="ab">${t}</span></span></td>
+      ${RK_UNITS.map(([u]) => cell(u,t)).join("")}<td><b>${pp(v.total)}</b> <small style="color:var(--t3)">${ord(RV.rank.overall[t])}</small></td>
+      <td>${R(v.drawn,1)} / ${R(v.taken,1)}</td><td style="color:var(--t3)">${v.gp}</td></tr>`; }).join("")}</table></div>
+    <div class="note" style="margin-top:8px"><b style="color:var(--gr)">Green</b> helps that team, <b style="color:var(--r)">red</b> hurts. The bar is rank: fuller = better. Tap a column to sort.
+      <b>PP min drawn / taken</b>: power-play minutes a game the team earns, and penalty-kill minutes it gives away.</div>`;
+}
+const GRADES = [["Elite",4,"#4cd98a"],["Good",10,"#a6e3b8"],["Avg",22,"#c7c7cc"],["Weak",28,"#ffb3ad"],["Poor",32,"#ff6961"]];
+const grade = k => GRADES.find(g => k <= g[1]);
+function teamBlurb(t, RV){
+  const us = RK_UNITS.map(([u,,,w]) => ({ w, k:RV.rank[u][t] }));
+  const best = [...us].sort((a,b) => a.k - b.k)[0], worst = [...us].sort((a,b) => b.k - a.k)[0];
+  if (best.k <= 10 && worst.k >= 23) return `Strong ${best.w}, shaky ${worst.w}`;
+  if (best.k <= 10) return `Best at: ${best.w}`;
+  if (worst.k >= 23) return `Watch: weak ${worst.w}`;
+  return "Middle of the pack everywhere";
+}
+function ratingsCards(RV){
+  const teams = [...RV.list].sort((a,b) => RV.rank.overall[a] - RV.rank.overall[b]);
+  return `<div class="gkey">${GRADES.map(([g,max,c],i) => `<span><b style="background:${c}">${g}</b>${i === 0 ? "top 4" : i === GRADES.length-1 ? "bottom 4" : `${ord(GRADES[i-1][1]+1)}–${ord(max)}`}</span>`).join("")}
+      <em>Bars grow right when a team beats average, left when it falls short. Sorted by overall.</em></div>
+    <div class="scgrid">${teams.map(t => `<div class="sc"><div class="sch">${teamBadge(t,40)}<div><div class="scn">${t}</div><div class="sco">${ord(RV.rank.overall[t])} overall</div></div></div>
+      <div class="scb">${teamBlurb(t, RV)}</div>
+      ${RK_UNITS.map(([u,s]) => { const v = RV.teams[t].imp[u], gd = grade(RV.rank[u][t]), half = Math.min(Math.abs(v)/0.3, 1) * 50;
+        return `<div class="scr"><span>${s}</span><div class="dv"><i class="mid"></i><i style="left:${v >= 0 ? 50 : 50 - half}%;width:${Math.max(half,1.5)}%;background:${gd[2]}"></i></div><b style="background:${gd[2]}">${gd[0]}</b></div>`; }).join("")}
+    </div>`).join("")}</div>`;
+}
+function ratingsMatchups(RV){
+  const gs = S.games.map(g => ({ g, ms:matchups(g, RV) })).filter(x => x.ms);
+  if (!gs.length) return `<div class="empty">No games on this date.</div>`;
+  for (const x of gs) x.big = Math.max(...x.ms.map(m => Math.abs(m.gap)));
+  if (S.mxSort === "time") gs.sort((a,b) => a.g.start.localeCompare(b.g.start)); else gs.sort((a,b) => b.big - a.big);
+  return `<div class="mxbar"><span>${gs.length} games</span>
+      <select id="mxSort"><option value="gap" ${S.mxSort !== "time" ? "selected" : ""}>Sort: Biggest mismatch</option><option value="time" ${S.mxSort === "time" ? "selected" : ""}>Sort: Puck drop</option></select>
+      <span class="mkey"><i style="background:rgba(255,159,10,.8)"></i>offense edge<i style="background:rgba(10,132,255,.75)"></i>defense edge</span></div>
+    ${gs.map(({ g, ms, big }) => `<div class="mxrow" data-g="${g.id}" role="button" tabindex="0">
+      <div class="mxg"><div class="mxt">${teamBadge(g.away,28)}<span>${g.away}</span><span class="at">@</span>${teamBadge(g.home,28)}<span>${g.home}</span></div>
+        <div class="mxs"><span>${timeET(g.start)}</span><span>${g.dk && g.dk.mlH != null ? `${g.home} ${am(g.dk.mlH)} · o/u ${g.dk.total ?? "—"}` : "no lines pulled"}</span>
+          <span class="mxb">gap <b>${big.toFixed(2)}</b></span>${goalieChips(g).map(([c,t]) => `<span><span class="gchip ${c}">${esc(t)}</span></span>`).join("")}</div></div>
+      <div class="mxc">${ms.map(tileHtml).join("")}</div>${csBlock(g, ms)}</div>`).join("")}
+    <div class="note" style="margin-top:10px">Each tile: the offense's rank vs the defense it faces (out of 32), and goals per game the matchup adds (▲) or takes away (▼).
+      Outlined = the game's biggest mismatch. ⚑ flags call out penalty habits. Tap a game for its page.</div>`;
+}
+function showRatingsInfo(){
+  const RT = S.d.ratings, lg = RT.league;
+  showModal(`<h2>How Team Ratings work</h2>
+  <h4>What we're measuring: quality chances</h4>
+  <p>Every shot gets an <b>expected goals</b> value — the chance it goes in, based on where and how it was taken (MoneyPuck's model).
+     Adding them up shows how well a team really played, without the luck in the actual score.</p>
+  <h4>The six areas</h4>
+  <ul><li><b>5v5 offense / defense</b> — normal, full-strength hockey (about ${R(lg.es_min,0)} minutes a game). Quality chances created and allowed.</li>
+      <li><b>Power play</b> — the other team has someone in the penalty box. Chances created with the extra skater.</li>
+      <li><b>Penalty kill</b> — you're a player short. Chances allowed.</li>
+      <li><b>Penalties</b> — power-play minutes a team earns minus the ones it gives away. Staying out of the box is worth goals.</li>
+      <li><b>Goaltending</b> — goals saved compared with an average goalie, heavily pulled toward average until a goalie has faced lots of shots.</li></ul>
+  <h4>Step 1 · Adjust for who they played</h4>
+  <p>${RT.opp_adjusted ? "Each game is compared with what that opponent usually allows (its full season). Creating chances against a great defense counts for more."
+                       : "The game-by-game files didn't load on the last build, so this is the plain season total for now."}</p>
+  <h4>Step 2 · Don't overreact early</h4>
+  <p>Every team is treated as if it also played a few perfectly average games: ${RK_K.es} for 5v5, ${RK_K.pp} for special teams, ${RK_K.pen} for penalties.</p>
+  <h4>Step 3 · Put everything in goals</h4>
+  <p>Each area becomes "goals per game better or worse than average", so they can be compared and added. <b>Overall</b> is the six added together.</p>
+  <h4>Matchup tiles</h4>
+  <p><b>5v5 tile</b>: offense edge + defense edge, times about ${R(lg.es_min,0)} minutes of 5v5.</p>
+  <p><b>Power-play tile</b>: power-play quality vs penalty-kill quality, times <b>how many power-play minutes this team should get tonight</b> —
+     how often it draws penalties × how often the opponent takes them. A great power play against a team that never takes penalties barely matters;
+     a decent one against an undisciplined team can be the biggest tile on the board.</p>
+  <p>Orange = the offense has the edge, blue = the defense does; the outlined tile is the biggest mismatch.</p>
+  <h4>Last 5 / Last 10</h4>
+  <p>The same ratings from only each team's most recent games, to see who's trending. Opponents are still judged on their whole season.
+     Only this tab follows the switch; slate cards and game pages use the full season.</p>
+  <h4>What it's not</h4>
+  <p>The ratings don't change any pick. The <b>model + penalties</b> version runs alongside your normal model, and Record → <b>Is it helping?</b>
+     scores both against real results so you can see if it earns its place.</p>
+  <div style="margin-top:16px"><button class="btn" onclick="closeModal()">Close</button></div>`);
+}
+
+/* ---------- record ---------- */
+const sgn = (v, d=2) => v === null || v === undefined ? "—" : (v > 0 ? "+" : "") + v.toFixed(d);
+const upColor = v => v === null || v === undefined ? "var(--t3)" : v > 0 ? "var(--gr)" : v < 0 ? "var(--r)" : "var(--t2)";
+const tierOf = n => n < 30 ? ["ins","too few to judge"] : n < 100 ? ["pro","early read"] : ["ok","solid sample"];
+function brier(rows, f, y){ const xs = rows.filter(r => f(r) != null); return xs.length ? { b: xs.reduce((s,r) => s + (f(r) - y(r))**2, 0)/xs.length, n: xs.length } : null; }
+function helpingHtml(){
+  const G = Object.values(S.gl.games || {}).filter(g => g.result);
+  const pending = Object.values(S.gl.games || {}).filter(g => !g.result).length;
+  if (!G.length) return `<div class="note" style="margin:6px 0 14px">No finished games tracked yet. Every time you open the app before puck drop it saves each game's
+    predictions (free — no credits). Press <b>Settle finished games</b> after games end. ${pending ? `${pending} game${pending === 1 ? "" : "s"} waiting.` : ""}</div>`;
+  const win = r => r.result.hs > r.result.as ? 1 : 0;
+  const box = (title, rows, note) => {
+    const valid = rows.filter(x => x[1]);
+    const best = valid.length ? Math.min(...valid.map(x => x[1].b)) : null;
+    const n = valid.length ? Math.max(...valid.map(x => x[1].n)) : 0, [tc, tt] = tierOf(n);
+    return `<div class="hbox"><h5>${title}<span class="tier ${tc}">${tt}</span></h5>
+      ${rows.map(([l, r]) => `<div class="hrow ${r && r.b === best && valid.length > 1 ? "best" : ""}"><span>${l}${r ? ` <span style="color:var(--t3);font-size:12.5px">${r.n} games</span>` : ""}</span><b>${r ? r.b.toFixed(4) : "—"}</b></div>`).join("")}
+      <div class="note" style="font-size:13px;margin-top:6px">${note}</div></div>`;
+  };
+  const wm = G.filter(r => r.mk && r.mk.pH != null);
+  const tot = G.filter(r => r.mk && r.mk.tot != null && (r.result.hs + r.result.as) !== r.mk.tot);
+  const ov = r => (r.result.hs + r.result.as) > r.mk.tot ? 1 : 0;
+  // tile leans: did the side the tiles favored win more than the market expected?
+  const lean = G.filter(r => r.t && Math.abs(r.t.net) >= 0.15);
+  const lHit = lean.filter(r => (r.t.net > 0) === (r.result.hs > r.result.as)).length;
+  const lExp = lean.reduce((s,r) => { const p = r.mk && r.mk.pH != null ? r.mk.pH : r.m.pH; return s + (r.t.net > 0 ? p : 1 - p); }, 0);
+  const tl = tot.filter(r => r.t && Math.abs(r.t.sum) >= 0.25);
+  const tHit = tl.filter(r => (r.t.sum > 0) === (ov(r) === 1)).length;
+  const tExp = tl.reduce((s,r) => { const p = r.mk.pO != null ? r.mk.pO : 0.5; return s + (r.t.sum > 0 ? p : 1 - p); }, 0);
+  const [lc, lt] = tierOf(lean.length), [tc2, tt2] = tierOf(tl.length);
+  const leanRow = (lbl, n, hit, exp) => n ? `<div class="hrow"><span>${lbl} <span style="color:var(--t3);font-size:12.5px">${n} games</span></span>
+      <b style="color:${upColor(hit - exp)}">${hit}/${n} · ${sgn((hit - exp)/n*100,1)} pts</b></div>` : `<div class="hrow"><span>${lbl}</span><b>—</b></div>`;
+  return `<div class="sechead">Is it helping? <span style="float:right;text-transform:none;letter-spacing:0">${G.length} finished · ${pending} waiting</span></div>
+    <div class="help">
+      ${box("Win chances — all games", [["Normal model", brier(G, r => r.m.pH, win)], ["Model + penalties", brier(G, r => r.p.pH, win)]],
+        "Brier score: the average miss on win chance. <b>Lower is better</b>; 0.25 = coin flip. Green = best.")}
+      ${box("Win chances vs the market", [["Normal model", brier(wm, r => r.m.pH, win)], ["Model + penalties", brier(wm, r => r.p.pH, win)], ["DraftKings (no vig)", brier(wm, r => r.mk.pH, win)]],
+        "Only games where lines were pulled. Beating the market here is very hard — getting close is good.")}
+      ${box("Totals (over/under)", [["Normal model", brier(tot, r => r.m.pO, ov)], ["Model + penalties", brier(tot, r => r.p.pO, ov)], ["DraftKings (no vig)", brier(tot, r => r.mk.pO, ov)]],
+        "Chance of the over at DraftKings' line.")}
+      <div class="hbox"><h5>Matchup tiles<span class="tier ${tierOf(Math.max(lean.length, tl.length))[0]}">${tierOf(Math.max(lean.length, tl.length))[1]}</span></h5>
+        ${leanRow("Side the tiles favored", lean.length, lHit, lExp)}${leanRow("Total the tiles leaned", tl.length, tHit, tExp)}
+        <div class="note" style="font-size:13px;margin-top:6px">Wins vs what the market already expected. <b>+ pts</b> = the tiles found something the price didn't.</div></div>
+    </div>`;
+}
+function renderRecord(){
+  const f = S.recFilter, all = S.log.plays.slice().sort((a,b) => String(b.commence).localeCompare(String(a.commence)));
+  const list = f === "bets" ? all.filter(p => p.bet) : all;
+  const done = list.filter(p => p.result), n = r => done.filter(p => p.result === r).length;
+  const W = n("win"), L = n("loss"), P = n("push");
+  const units = done.reduce((s,p) => s + (p.result === "win" ? dec(p.open_price)-1 : p.result === "loss" ? -1 : 0), 0);
+  const wc = list.filter(p => p.close_price != null);
+  const clv = wc.length ? wc.reduce((s,p) => s + (imp(p.close_price) - imp(p.open_price)), 0)/wc.length*100 : null;
+  const beat = wc.filter(p => imp(p.close_price) > imp(p.open_price)).length;
+  const tile = (l, v, sub, col) => `<div class="tile"><div class="tl">${l}</div><div class="tv" style="color:${col||"var(--t)"}">${v}</div><div class="ts">${sub}</div></div>`;
+  $("main").innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      <div class="fchips"><span class="fchip ${f === "all" ? "on" : ""}" data-rf="all">Model — every board play</span><span class="fchip ${f === "bets" ? "on" : ""}" data-rf="bets">My bets ★</span></div>
+      <div class="spacer"></div><button class="btn" id="bSettle">Settle finished games</button></div>
+    <div class="tiles">
+      ${tile("Record", `${W}–${L}${P ? "–" + P : ""}`, W + L ? `${Math.round(W/(W+L)*100)}% wins` : "no results yet")}
+      ${tile("Units (1u flat)", done.length ? sgn(units) + "u" : "—", done.length ? `ROI ${sgn(units/done.length*100,1)}%` : "—", upColor(done.length ? units : null))}
+      ${tile("Avg CLV", clv !== null ? sgn(clv,1) + " pts" : "—", `${wc.length} with a closing line`, upColor(clv))}
+      ${tile("Beat the close", wc.length ? Math.round(beat/wc.length*100) + "%" : "—", `of ${wc.length}`, wc.length ? (beat/wc.length >= 0.5 ? "var(--gr)" : "var(--r)") : null)}
+      ${tile("Pending", list.length - done.length, `${list.length} logged`)}
+    </div>
+    <div class="note" style="margin:10px 0 14px">Wins and losses take hundreds of plays to mean much. <b>CLV</b> — how the price moved between when a play was
+      logged and your last odds pull before puck drop — is the faster signal. The close is only as fresh as your last pull.</div>
+    ${helpingHtml()}
+    <div class="sechead">Every play</div>
+    <div class="rwrap"><table class="rtbl"><tr><th>Play</th><th>Open</th><th>Close</th><th>Ours / mkt</th><th>EV</th><th>Result</th><th>Bet</th></tr>
+      ${list.map(p => `<tr><td class="nm">${p.bet ? '<span class="star">★</span> ' : ""}${esc(p.label)}<div style="font-family:var(--fm);font-weight:400;font-size:12.5px;color:var(--t3)">${p.date} · ${p.away} @ ${p.home}${p.pen_model ? " · penalties on" : ""}</div></td>
+        <td>${am(p.open_price)}</td><td>${am(p.close_price)}</td><td>${pct(p.final_p)} / ${pct(p.mkt_p)}</td><td>+${R(p.ev,1)}%</td>
+        <td><span class="res ${p.result || "pending"}">${p.result || "pending"}</span></td>
+        <td><button class="btn betbtn ${p.bet ? "on" : ""}" data-bet="${esc(p.id)}" style="min-height:30px;padding:4px 10px">${p.bet ? "★" : "☆"}</button></td></tr>`).join("")
+        || `<tr><td colspan="7" style="text-align:center;color:var(--t3)">Nothing logged yet. Edges are logged automatically when you pull odds.</td></tr>`}
+    </table></div>`;
+  document.querySelectorAll("[data-rf]").forEach(el => el.onclick = () => { S.recFilter = el.dataset.rf; render(); });
+  document.querySelectorAll("[data-bet]").forEach(el => el.onclick = () => { const p = S.log.plays.find(x => x.id === el.dataset.bet); toggleBet(el.dataset.bet, !(p && p.bet)); });
+  $("bSettle").onclick = settleAll;
+}
+
+/* ---------- guide ---------- */
+function showGuide(){
+  showModal(`<h2>How this works</h2>
+  <p>The model guesses how many goals each team scores tonight, turns that into chances for every bet, and compares those chances with
+     DraftKings' prices. When our number beats the price by enough, it's an <b>edge</b>.</p>
+  <h4>Where the goal numbers come from</h4>
+  <p>Each team's quality chances created and allowed (<b>expected goals</b>) all season, adjusted for the opponent, plus the starting goalies and home ice.
+     Early in the season every team is pulled toward average.</p>
+  <h4>Hockey bets in plain words</h4>
+  <p><b>Moneyline</b>: pick the winner, overtime and shootout included. <b>Puck line</b>: hockey's spread, almost always 1.5 goals —
+     <code>-1.5</code> must win by 2+, <code>+1.5</code> can lose by 1. <b>Total</b>: both teams' goals combined; a shootout win counts as one goal.</p>
+  <h4>Things the math handles</h4>
+  <p><b>Empty-net goals</b>: teams losing late pull their goalie, so many 1-goal games become 2-goal games. <b>Overtime</b>: about 22% of games;
+     3-on-3 and shootouts are closer to coin flips. <b>Goalies</b>: starters aren't announced until close to puck drop, so the model guesses
+     from recent starts (and picks the backup on the second night of a back-to-back). Change it on the game page.</p>
+  <h4>Normal model vs model + penalties</h4>
+  <p>Both run every night. <b>Model + penalties</b> also counts how many power-play minutes each team should get tonight — how often it draws penalties
+     × how often the opponent takes them. Picks use the normal model unless you flip <b>Use penalties in picks</b> on the Edges tab.
+     Record → <b>Is it helping?</b> scores both (and the market) against real results.</p>
+  <h4>Why the board is quiet</h4>
+  <p>The model's number is mixed with DraftKings' — the model gets at most 60% of the vote, less early in the season.
+     Anything the model rates above 90% or below 10% is ignored as a bad input. <b>⚠ big gap</b> means the model and market disagree a lot —
+     usually news the model doesn't know (goalie, injury). Check before betting.</p>
+  <h4>Lines to look at</h4>
+  <p>Matchup tiles with a big edge point a direction (offense edge → that team / overs, defense edge → unders). Each line is tagged with what the
+     <b>model</b> says at DraftKings: green = it agrees enough to bet. The tiles never change a pick themselves.</p>
+  <h4>Record</h4>
+  <p>Every edge is logged when you pull odds. Later pulls before puck drop update its <b>close</b>. Press <b>Settle finished games</b> to grade plays
+     and score the predictions. Units are 1u flat at the logged DraftKings price.</p>
+  <h4>Credits</h4>
+  <p>Only ↓ Pull lines (about 3) and ↓ Pull props (about 3 per game) spend them. Everything else — loading, the nightly build, settling — is free.</p>
+  <div style="margin-top:14px"><button class="btn" onclick="closeModal()">Close</button></div>`);
+}
+
+/* ===================================================================== */
+/* EVENTS                                                                 */
+/* ===================================================================== */
+function shiftDate(n){ const d = new Date(S.date + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); S.date = d.toISOString().slice(0,10); closeDetail();
+  S.loading = true; render(); loadSlate().then(() => { compute(); saveSnapshots(); }).catch(e => S.err.push(e.message)).finally(() => { S.loading = false; render(); }); }
+if (typeof document !== "undefined") {
+  $("dPrev").onclick = () => shiftDate(-1); $("dNext").onclick = () => shiftDate(1);
+  $("bLines").onclick = () => confirmPull("lines"); $("bProps").onclick = () => confirmPull("props");
+  $("bGuide").onclick = showGuide; $("bRefresh").onclick = load;
+  $("minev").oninput = e => { S.minev = +e.target.value; compute(); render(); };
+  $("usePen").onchange = e => { S.usePen = e.target.checked; store.set("nhl.usepen", S.usePen); compute(); render(); };
+  $("detail").onclick = e => { if (e.target.id === "detail") closeDetail(); };
+  $("modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+  document.querySelectorAll(".tab").forEach(t => t.onclick = () => { closeDetail(); S.tab = t.dataset.tab;
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t)); render(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDetail(); closeModal(); } });
+  load();
 }
 </script>
 </body>

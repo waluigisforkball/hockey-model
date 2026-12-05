@@ -19,6 +19,14 @@ Odds are **only** pulled when you press **Pull lines** (about 3 credits) or **Pu
 - The Worker refuses any pull that doesn't come from those buttons.
 - Pulls have a 90-second cooldown, so a double-tap can't spend credits twice.
 
+## What's new in v1.1
+
+- **Football look:** same layout, colors and tabs as the NFL model (Edges / Slate / Team Ratings / Record).
+- **Team Ratings:** Grid, Table, Cards and Matchups views, built from Last 5 / Last 10 / Season. Every number is goals per game vs average.
+- **Penalties:** power-play tiles count how often each team draws and takes penalties.
+- **Model + penalties:** a second version of the model runs alongside the normal one. Picks use the normal model unless you flip "Use penalties in picks" on the Edges tab.
+- **Is it helping?** (Record tab): each time you open the app before puck drop, it saves both models' predictions, the market's and the tile leans (free, no credits). "Settle finished games" scores them all against real results.
+
 ## Files
 
 - `index.html`: the app
