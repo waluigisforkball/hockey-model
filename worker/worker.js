@@ -42,6 +42,9 @@ export default {
       if (req.method === "POST" && p === "/log") return addPlays(req, env);
       if (req.method === "POST" && p === "/log/bet") return toggleBet(req, env);
       if (req.method === "POST" && p === "/log/settle") return settle(req, env);
+      if (req.method === "GET" && p === "/games") return json(await getGames(env));
+      if (req.method === "POST" && p === "/games") return saveGames(req, env);
+      if (req.method === "POST" && p === "/games/settle") return settleGames(req, env);
       // Any GET to a pull path is refused outright -- odds can never be spent by a page load.
       if (p.startsWith("/odds/pull")) return json({ error: "Odds pulls must be a manual POST." }, 405);
       return json({ error: "not found" }, 404);
@@ -225,5 +228,42 @@ async function settle(req, env) {
     }
   }
   if (n) await env.HOCKEY_KV.put("log", JSON.stringify(log));
+  return json({ ok: true, settled: n });
+}
+
+// ------------------------------------------------------------------ game predictions
+// One row per game: the normal model, the model + penalties, the market and the tile
+// leans, as they stood at the last app visit before puck drop. Used by Record ->
+// "Is it helping?". Free: no odds calls.
+async function getGames(env) {
+  return (await env.HOCKEY_KV.get("games", "json")) || { games: {} };
+}
+async function saveGames(req, env) {
+  const { games = [] } = await req.json();
+  const store = await getGames(env);
+  const now = Date.now();
+  let n = 0;
+  for (const g of games) {
+    if (!g.id || !g.start || new Date(g.start).getTime() <= now) continue; // frozen at puck drop
+    const old = store.games[g.id];
+    if (old && old.result) continue;
+    store.games[g.id] = { ...g, saved_at: new Date().toISOString() };
+    n++;
+  }
+  // keep the store small: drop settled games older than 400 days
+  const cutoff = now - 400 * 86400000;
+  for (const [id, g] of Object.entries(store.games)) if (new Date(g.start).getTime() < cutoff) delete store.games[id];
+  if (n) await env.HOCKEY_KV.put("games", JSON.stringify(store));
+  return json({ ok: true, saved: n });
+}
+async function settleGames(req, env) {
+  const { results = [] } = await req.json();
+  const store = await getGames(env);
+  let n = 0;
+  for (const r of results) {
+    const g = store.games[r.id];
+    if (g && !g.result && Number.isFinite(r.hs) && Number.isFinite(r.as)) { g.result = { hs: r.hs, as: r.as, ot: !!r.ot }; n++; }
+  }
+  if (n) await env.HOCKEY_KV.put("games", JSON.stringify(store));
   return json({ ok: true, settled: n });
 }
