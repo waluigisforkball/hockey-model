@@ -228,6 +228,115 @@ def build_starters() -> dict:
     return out
 
 
+# ---------------------------------------------------------------- ratings
+# Team Ratings (display) + penalty rates. Built from MoneyPuck's per-team
+# game-by-game files so we can offer Last 5 / Last 10 windows and adjust each
+# game for the opponent's full-season level. Falls back to the season summary
+# (no windows, no opponent adjustment) if those files can't be fetched.
+MP_GBG = "https://moneypuck.com/moneypuck/playerData/careers/gameByGame/regular/teams/{abbr}.csv"
+MP_FILE_ABBR = {"LAK": "L.A", "NJD": "N.J", "SJS": "S.J", "TBL": "T.B"}
+SITS = ("5on5", "5on4", "4on5")
+
+
+def fetch_team_games(season: int) -> tuple[dict, list]:
+    games: dict[str, list] = {}
+    fails = []
+    req = ["season", "gameId", "opposingTeam", "gameDate", "situation", "iceTime", "xGoalsFor", "xGoalsAgainst"]
+    for t in TEAMS:
+        try:
+            rows = read_csv(MP_GBG.format(abbr=MP_FILE_ABBR.get(t, t)), req)
+        except RuntimeError as e:
+            fails.append(f"{t}: {str(e)[:80]}")
+            continue
+        by: dict[str, dict] = {}
+        for r in rows:
+            if int(f(r["season"])) != season or r["situation"] not in SITS:
+                continue
+            g = by.setdefault(r["gameId"], {"gid": r["gameId"], "date": r["gameDate"], "opp": canon(r["opposingTeam"])})
+            g[r["situation"]] = [f(r["iceTime"]) / 60.0, f(r["xGoalsFor"]), f(r["xGoalsAgainst"])]
+        games[t] = sorted((g for g in by.values() if g["opp"] and all(s in g for s in SITS)), key=lambda g: g["date"])
+        time.sleep(0.1)
+    return games, fails
+
+
+def raw_rates(glist: list) -> dict:
+    s = {k: [0.0, 0.0, 0.0] for k in SITS}
+    for g in glist:
+        for k in SITS:
+            for i in range(3):
+                s[k][i] += g[k][i]
+    n = len(glist)
+    p60 = lambda num, mins: num / mins * 60 if mins > 0 else 0.0
+    return {
+        "gp": n,
+        "es_off": p60(s["5on5"][1], s["5on5"][0]), "es_def": p60(s["5on5"][2], s["5on5"][0]),
+        "pp": p60(s["5on4"][1], s["5on4"][0]), "pk": p60(s["4on5"][2], s["4on5"][0]),
+        "drawn": s["5on4"][0] / n if n else 0.0, "taken": s["4on5"][0] / n if n else 0.0,
+        "es_min": s["5on5"][0] / n if n else 0.0,
+    }
+
+
+def build_ratings(season: int, teams_summary: dict) -> dict:
+    games, fails = fetch_team_games(season)
+    if len(games) < 28:
+        warnings.append(f"game-by-game files unavailable for {len(fails)} teams; ratings use season totals, no windows")
+        out = {}
+        for t, d in teams_summary.items():
+            g = [{"5on5": [d["5on5"]["min"], d["5on5"]["xgf"], d["5on5"]["xga"]],
+                  "5on4": [d["5on4"]["min"], d["5on4"]["xgf"], d["5on4"]["xga"]],
+                  "4on5": [d["4on5"]["min"], d["4on5"]["xgf"], d["4on5"]["xga"]]}] if all(s in d for s in SITS) else []
+            r = raw_rates(g)
+            gp = d["all"]["gp"] if "all" in d else 0
+            r.update(gp=gp, drawn=(d.get("5on4", {}).get("min", 0) / gp) if gp else 0,
+                     taken=(d.get("4on5", {}).get("min", 0) / gp) if gp else 0,
+                     es_min=(d.get("5on5", {}).get("min", 0) / gp) if gp else 0)
+            out[t] = r
+        return {"opp_adjusted": False, "windows": {"season": out}, "league": league_of(out)}
+    if fails:
+        warnings.append(f"game-by-game missing for: {', '.join(x.split(':')[0] for x in fails)}")
+
+    season_raw = {t: raw_rates(gl) for t, gl in games.items()}
+    lg = league_of(season_raw)
+
+    def adjusted(glist: list) -> dict:
+        # Each game is judged against what that opponent usually does (full season).
+        a = {"es_f": 0.0, "es_a": 0.0, "es_m": 0.0, "pp_f": 0.0, "pp_m": 0.0, "pk_a": 0.0, "pk_m": 0.0, "dr": 0.0, "tk": 0.0}
+        for g in glist:
+            o = season_raw.get(g["opp"])
+            if not o:
+                continue
+            es, pp, pk = g["5on5"], g["5on4"], g["4on5"]
+            a["es_m"] += es[0]
+            a["es_f"] += es[1] - es[0] / 60 * (o["es_def"] - lg["es"])
+            a["es_a"] += es[2] - es[0] / 60 * (o["es_off"] - lg["es"])
+            a["pp_m"] += pp[0]; a["pp_f"] += pp[1] - pp[0] / 60 * (o["pk"] - lg["pp"])
+            a["pk_m"] += pk[0]; a["pk_a"] += pk[2] - pk[0] / 60 * (o["pp"] - lg["pp"])
+            a["dr"] += pp[0] - (o["taken"] - lg["pp_min"])
+            a["tk"] += pk[0] - (o["drawn"] - lg["pp_min"])
+        n = len(glist)
+        p60 = lambda x, m: x / m * 60 if m > 0 else 0.0
+        return {"gp": n, "es_off": p60(a["es_f"], a["es_m"]), "es_def": p60(a["es_a"], a["es_m"]),
+                "pp": p60(a["pp_f"], a["pp_m"]), "pk": p60(a["pk_a"], a["pk_m"]),
+                "drawn": a["dr"] / n if n else 0.0, "taken": a["tk"] / n if n else 0.0,
+                "es_min": a["es_m"] / n if n else 0.0,
+                "from": glist[0]["date"] if glist else None, "to": glist[-1]["date"] if glist else None}
+
+    windows = {"season": {t: adjusted(gl) for t, gl in games.items()}}
+    for n in (5, 10):
+        if min(len(gl) for gl in games.values()) > n:   # before that, a window IS the season
+            windows[str(n)] = {t: adjusted(gl[-n:]) for t, gl in games.items()}
+    through = max(gl[-1]["date"] for gl in games.values() if gl)
+    return {"opp_adjusted": True, "windows": windows, "league": lg, "through": through}
+
+
+def league_of(rates: dict) -> dict:
+    v = [r for r in rates.values() if r.get("gp")]
+    if not v:
+        raise RuntimeError("no team rates to build a league average from")
+    avg = lambda k: sum(r[k] for r in v) / len(v)
+    return {"es": avg("es_off"), "pp": avg("pp"), "pp_min": avg("drawn"), "es_min": avg("es_min")}
+
+
 def write(name: str, obj) -> None:
     path = os.path.join(OUT_DIR, name)
     tmp = path + ".tmp"
@@ -244,6 +353,7 @@ def main() -> int:
     goalies = build_goalies(season)
     skaters, pos_means = build_skaters(season)
     starters = build_starters()
+    ratings = build_ratings(season, teams)
     meta = {
         "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "season": season,
@@ -257,6 +367,7 @@ def main() -> int:
     write("goalies.json", goalies)
     write("skaters.json", skaters)
     write("starters.json", starters)
+    write("ratings.json", ratings)
     write("meta.json", meta)
     print(json.dumps(meta, indent=2))
     return 0
