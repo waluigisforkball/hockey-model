@@ -243,19 +243,30 @@ def fetch_team_games(season: int) -> tuple[dict, list]:
     fails = []
     req = ["season", "gameId", "opposingTeam", "gameDate", "situation", "iceTime", "xGoalsFor", "xGoalsAgainst"]
     for t in TEAMS:
-        try:
-            rows = read_csv(MP_GBG.format(abbr=MP_FILE_ABBR.get(t, t)), req)
-        except RuntimeError as e:
-            fails.append(f"{t}: {str(e)[:80]}")
-            continue
-        by: dict[str, dict] = {}
-        for r in rows:
-            if int(f(r["season"])) != season or r["situation"] not in SITS:
+        # Try the plain abbreviation first, then MoneyPuck's dotted one (L.A, N.J, S.J, T.B).
+        # Keep whichever file actually has this season's games: an old file under the
+        # other spelling can exist and silently hold nothing for the current season.
+        best, errs = [], []
+        for abbr in dict.fromkeys([t, MP_FILE_ABBR.get(t, t)]):
+            try:
+                rows = read_csv(MP_GBG.format(abbr=abbr), req)
+            except RuntimeError as e:
+                errs.append(str(e)[:80])
                 continue
-            g = by.setdefault(r["gameId"], {"gid": r["gameId"], "date": r["gameDate"], "opp": canon(r["opposingTeam"])})
-            g[r["situation"]] = [f(r["iceTime"]) / 60.0, f(r["xGoalsFor"]), f(r["xGoalsAgainst"])]
-        games[t] = sorted((g for g in by.values() if g["opp"] and all(s in g for s in SITS)), key=lambda g: g["date"])
-        time.sleep(0.1)
+            by: dict[str, dict] = {}
+            for r in rows:
+                if int(f(r["season"])) != season or r["situation"] not in SITS:
+                    continue
+                g = by.setdefault(r["gameId"], {"gid": r["gameId"], "date": r["gameDate"], "opp": canon(r["opposingTeam"])})
+                g[r["situation"]] = [f(r["iceTime"]) / 60.0, f(r["xGoalsFor"]), f(r["xGoalsAgainst"])]
+            gl = sorted((g for g in by.values() if g["opp"] and all(s in g for s in SITS)), key=lambda g: g["date"])
+            if len(gl) > len(best):
+                best = gl
+            time.sleep(0.1)
+        if best:
+            games[t] = best
+        else:
+            fails.append(f"{t}: no {season} games ({'; '.join(errs) or 'files empty for this season'})")
     return games, fails
 
 
@@ -293,7 +304,11 @@ def build_ratings(season: int, teams_summary: dict) -> dict:
             out[t] = r
         return {"opp_adjusted": False, "windows": {"season": out}, "league": league_of(out)}
     if fails:
-        warnings.append(f"game-by-game missing for: {', '.join(x.split(':')[0] for x in fails)}")
+        warnings.append(f"game-by-game missing for: {', '.join(x.split(':')[0] for x in fails)} — their ratings use season totals")
+    typical = sorted(len(gl) for gl in games.values())[len(games) // 2]
+    short = [t for t, gl in games.items() if len(gl) < typical - 6]
+    if short:
+        warnings.append(f"game-by-game looks short for: {', '.join(short)} (vs ~{typical} games for most teams)")
 
     season_raw = {t: raw_rates(gl) for t, gl in games.items()}
     lg = league_of(season_raw)
@@ -322,6 +337,13 @@ def build_ratings(season: int, teams_summary: dict) -> dict:
                 "from": glist[0]["date"] if glist else None, "to": glist[-1]["date"] if glist else None}
 
     windows = {"season": {t: adjusted(gl) for t, gl in games.items()}}
+    for t in TEAMS:
+        if t not in windows["season"] and t in teams_summary and all(s in teams_summary[t] for s in SITS):
+            d = teams_summary[t]
+            r = raw_rates([{s: [d[s]["min"], d[s]["xgf"], d[s]["xga"]] for s in SITS}])
+            gp = d["all"]["gp"]
+            r.update(gp=gp, drawn=d["5on4"]["min"] / gp, taken=d["4on5"]["min"] / gp, es_min=d["5on5"]["min"] / gp, fallback=True)
+            windows["season"][t] = r
     for n in (5, 10):
         if min(len(gl) for gl in games.values()) > n:   # before that, a window IS the season
             windows[str(n)] = {t: adjusted(gl[-n:]) for t, gl in games.items()}
