@@ -13,11 +13,14 @@ const BOOKS = "draftkings,fanduel,betmgm,williamhill_us";
 const LINE_MARKETS = "h2h,spreads,totals";
 const PROP_MARKETS = "player_shots_on_goal,player_points,player_goal_scorer_anytime";
 const COOLDOWN_SEC = 90;
+// Simple write key so only your app and your GitHub Action can write the logs
+// (same idea as the NFL worker's LOG_KEY). Reads stay open.
+const LOG_KEY = "hockey-log-1";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type,X-Manual-Pull",
+  "Access-Control-Allow-Headers": "Content-Type,X-Manual-Pull,X-Log-Key",
 };
 
 const json = (obj, status = 200) =>
@@ -39,6 +42,9 @@ export default {
       if (req.method === "GET" && p === "/odds") return json(await readOdds(env));
       if (req.method === "POST" && p === "/odds/pull") return pullOdds(req, env);
       if (req.method === "GET" && p === "/log") return json(await getLog(env));
+      const WRITES = ["/log", "/log/bet", "/log/settle", "/games", "/games/settle"];
+      if (req.method === "POST" && WRITES.includes(p) && req.headers.get("X-Log-Key") !== LOG_KEY)
+        return json({ error: "bad log key" }, 403);
       if (req.method === "POST" && p === "/log") return addPlays(req, env);
       if (req.method === "POST" && p === "/log/bet") return toggleBet(req, env);
       if (req.method === "POST" && p === "/log/settle") return settle(req, env);

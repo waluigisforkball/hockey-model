@@ -23,6 +23,12 @@ jobs:
       # Stdlib only -- no installs. This job never calls The Odds API.
       - name: Build data
         run: python scripts/build_data.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Grade last night's games and logged plays (free). A worker hiccup never blocks the data commit.
+      - name: Grade finished games
+        run: node scripts/predict.mjs settle || echo "grading failed (non-fatal)"
       - name: Commit if changed
         run: |
           git config user.name "hockey-model-bot"

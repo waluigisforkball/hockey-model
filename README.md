@@ -27,11 +27,21 @@ Odds are **only** pulled when you press **Pull lines** (about 3 credits) or **Pu
 - **Model + penalties:** a second version of the model runs alongside the normal one. Picks use the normal model unless you flip "Use penalties in picks" on the Edges tab.
 - **Is it helping?** (Record tab): each time you open the app before puck drop, it saves both models' predictions, the market's and the tile leans (free, no credits). "Settle finished games" scores them all against real results.
 
+## What's new in v2.0
+
+- **Automatic predictions:** `.github/workflows/predict.yml` runs the page's own model at ~3:31 and ~6:31 PM ET and saves every game's predictions. The nightly build grades finished games and logged plays each morning. Free: it only reads cached odds.
+- **Model Report tab:** goal scale (predicted vs actual goals), calibration of win chances and totals, and accuracy by month, comparing the normal model, model + penalties and DraftKings.
+- **Bet maker:** same rules as the NFL one.
+- **Lineup check:** a regular who didn't dress in his team's last 2 games is "probably out". His props stay off the board, and his team gets a chip.
+- **Warning flags (tracking only):** backup goalie, missing regulars, low sample, back-to-back. Logged with every play and compared on the Record tab.
+- **Worker write key:** only the app and the Action can write logs. **Re-paste `worker/worker.js` into Cloudflare after this update.**
+
 ## Files
 
 - `index.html`: the app
 - `worker/worker.js`: NHL proxy, odds cache, play log
-- `scripts/build_data.py` and `.github/workflows/nightly.yml`: the nightly stats build (MoneyPuck + NHL)
+- `scripts/build_data.py` and `.github/workflows/nightly.yml`: the nightly stats build (MoneyPuck + NHL), plus morning grading
+- `scripts/predict.mjs` and `.github/workflows/predict.yml`: automatic prediction saves (runs the page's own model)
 - `data/`: written by the nightly build. Don't edit by hand.
 
 Data credit: MoneyPuck.com (free for non-commercial use, with credit).

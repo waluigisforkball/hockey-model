@@ -455,12 +455,13 @@ textarea{color:var(--t)}
 
 <div class="hdr">
   <div class="hdr-top">
-    <div class="logo">NHL <span>Slate</span></div><span style="font-family:var(--fm);font-size:12px;color:var(--t3);align-self:flex-end;padding-bottom:3px">v1.1</span>
+    <div class="logo">NHL <span>Slate</span></div><span style="font-family:var(--fm);font-size:12px;color:var(--t3);align-self:flex-end;padding-bottom:3px">v2.0</span>
     <div class="wk"><button id="dPrev">‹</button><div class="lbl" id="dLbl">—</div><button id="dNext">›</button></div>
     <div class="spacer"></div>
     <div class="hbtns">
       <button class="btn pull" id="bLines" title="Fetch tonight's game lines (spends API credits)">↓ Pull lines</button>
       <button class="btn pull" id="bProps" title="Fetch tonight's player props (spends API credits)">↓ Pull props</button>
+      <button class="btn bm" id="bBet" title="Build a parlay from the board at DraftKings prices">🎟 Bet maker</button>
       <button class="btn" id="bGuide" title="How the model works">? Guide</button>
       <button class="btn" id="bRefresh" title="Reload all data (free)">↺ Refresh</button>
     </div>
@@ -470,6 +471,7 @@ textarea{color:var(--t)}
     <button class="tab on" data-tab="slate">Slate</button>
     <button class="tab" data-tab="ratings">Team Ratings</button>
     <button class="tab" data-tab="record">Record</button>
+    <button class="tab" data-tab="report">Model Report</button>
   </div>
 </div>
 
@@ -487,7 +489,7 @@ textarea{color:var(--t)}
 <script>
 "use strict";
 /* ===================================================================== */
-const CFG = { WORKER: "https://nhl-data.billywitchdoctordfs.workers.dev", DATA: "./data/" };
+const CFG = { WORKER: "https://nhl-data.billywitchdoctordfs.workers.dev", DATA: "./data/", LOG_KEY: "hockey-log-1" };
 
 /* Model constants: human decisions, not fitted to a backtest. */
 const M = {
@@ -701,6 +703,25 @@ function pickGoalie(d, team, gameDate, gameId) {
 }
 
 /* ===================================================================== */
+/* LINEUP CHECK — the NHL's free data has no injury report. A regular     */
+/* (10+ games, 12+ minutes a night) who didn't dress in either of his      */
+/* team's last two games is treated as probably out.                       */
+/* ===================================================================== */
+let _miss = new Map();
+function missingRegulars(team){
+  if (_miss.has(team)) return _miss.get(team);
+  const lu = (S.d.lineups || {})[team] || [];
+  let out = [];
+  if (lu.length >= 2) {
+    const played = new Set(lu.slice(-2).flatMap(g => g.ids));
+    out = Object.values(S.d.skaters).filter(p => p.team === team && p.gp >= 10 && p.toi >= 12 && !played.has(String(p.id)))
+      .sort((a,b) => b.toi - a.toi);
+  }
+  _miss.set(team, out);
+  return out;
+}
+
+/* ===================================================================== */
 /* GAME MODEL (+ shadow model with the penalty adjustment)                */
 /* ===================================================================== */
 function modelGame(g) {
@@ -831,6 +852,7 @@ function propEdges(g) {
     if (!p) { res.unmatched.add(gr.player); continue; }
     if (p.gp < M.MIN_GP || p.toi < M.MIN_TOI) { res.lowVol++; continue; }
     const lam = playerLambda(g, p, gr.market);
+    const probOut = missingRegulars(p.team).some(x => x.id === p.id);
     let modelP;
     if (gr.name === "Yes") modelP = 1 - Math.exp(-lam);
     else {
@@ -848,12 +870,30 @@ function propEdges(g) {
       price, lam, modelP, mktP:mp, finalP:final, ev:(final*dec(price)-1)*100, notDK,
       oneSided: notDK || gr.name === "Yes" || gr.dkOther == null,
       quarantine: modelP < M.Q_LO || modelP > M.Q_HI, gap: Math.abs(modelP-mp) > M.GAP,
-      best: !notDK && gr.best && dec(gr.best.price) > dec(gr.dk) ? gr.best : null });
+      best: !notDK && gr.best && dec(gr.best.price) > dec(gr.dk) ? gr.best : null,
+      probOut, lowSample: p.gp < 20 });
   }
   res.list.sort((a,b) => b.ev - a.ev);
   return res;
 }
-const isPick = e => e.ev >= S.minev && !e.quarantine && !e.notDK;
+/* Warning flags — tracking only for now: logged with each play so Record -> Is it helping?
+   can compare flagged vs clean plays (the NFL rule came from exactly this). */
+const SHAKY_H = new Set(["backup goalie", "missing regulars", "low sample", "back-to-back"]);
+function gameFlags(g){
+  const mo = g.model, f = [];
+  if (!mo) return f;
+  if (mo.gh.conf === "coin flip" || mo.ga.conf === "coin flip" || mo.gh.backup || mo.ga.backup) f.push("backup goalie");
+  if (mo.gh.b2b || mo.ga.b2b) f.push("back-to-back");
+  if (missingRegulars(g.home).length >= 2 || missingRegulars(g.away).length >= 2) f.push("missing regulars");
+  return f;
+}
+function addFlags(g){
+  const gf = gameFlags(g);
+  for (const e of g.edges) e.flags = [...gf, ...(e.gap ? ["big gap"] : [])];
+  for (const e of g.props.list) e.flags = [...gf, ...(e.gap ? ["big gap"] : []), ...(e.oneSided ? ["one-sided"] : []), ...(e.lowSample ? ["low sample"] : []), ...(e.probOut ? ["probably out"] : [])];
+}
+const isShaky = e => (e.flags || []).some(f => SHAKY_H.has(f));
+const isPick = e => e.ev >= S.minev && !e.quarantine && !e.notDK && !e.probOut;
 
 /* ===================================================================== */
 /* STATE + DATA                                                           */
@@ -874,7 +914,7 @@ async function jget(path){
   return b;
 }
 async function jpost(path, body, headers){
-  const r = await fetch(CFG.WORKER + path, { method:"POST", headers:{ "Content-Type":"application/json", ...(headers||{}) }, body:JSON.stringify(body) });
+  const r = await fetch(CFG.WORKER + path, { method:"POST", headers:{ "Content-Type":"application/json", "X-Log-Key":CFG.LOG_KEY, ...(headers||{}) }, body:JSON.stringify(body) });
   const b = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(b.error || (path + " → " + r.status));
   return b;
@@ -883,9 +923,12 @@ async function loadData(){
   const files = ["teams","goalies","skaters","starters","meta","ratings"];
   const got = await Promise.all(files.map(f => fetch(CFG.DATA + f + ".json", { cache:"no-cache" })
     .then(r => { if (!r.ok) throw new Error(`${f}.json → ${r.status}`); return r.json(); })));
-  S.d = Object.fromEntries(files.map((f,i) => [f, got[i]]));
-  S.L = prepLeague(S.d); _rv = new Map();
+  const d = Object.fromEntries(files.map((f,i) => [f, got[i]]));
+  d.lineups = await fetch(CFG.DATA + "lineups.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  hmInit(d);
 }
+/** Shared by the page and scripts/predict.mjs (the GitHub Action runs this same code). */
+function hmInit(d){ S.d = d; d.lineups = d.lineups || {}; S.L = prepLeague(d); _rv = new Map(); _miss = new Map(); }
 async function loadSlate(){
   const sched = await jget(`/nhl/schedule?date=${S.date}`);
   const day = (sched.gameWeek || []).find(x => x.date === S.date);
@@ -904,6 +947,7 @@ function compute(){
     g.edges = gameEdges(g);
     g.props = propEdges(g);
     g.ms = matchups(g, ratingsView("season"));
+    addFlags(g);
   }
   const todays = events.filter(e => etDate(e.commence_time) === S.date);
   S.unmatched = todays.filter(e => !S.games.some(g => g.event && g.event.id === e.id)).length;
@@ -982,7 +1026,7 @@ async function logEdges(scope){
       date:g.date, game_id:g.id, event_id:g.event.id, commence:g.start, scope,
       home:g.home, away:g.away, market:e.market, selection:e.selection, point:e.point ?? null,
       side:e.side || null, player:e.player || null, player_id:e.playerId || null, label:e.label,
-      open_price:e.price, model_p:R(e.modelP,4), final_p:R(e.finalP,4), mkt_p:R(e.mktP,4), ev:R(e.ev,2), pen_model:S.usePen });
+      open_price:e.price, model_p:R(e.modelP,4), final_p:R(e.finalP,4), mkt_p:R(e.mktP,4), ev:R(e.ev,2), pen_model:S.usePen, badges:e.flags || [] });
   }
   if (!plays.length) return;
   try { await jpost("/log", { plays }); S.log = await jget("/log"); } catch(e){ toast("Logging failed: " + e.message, true); }
@@ -1093,6 +1137,7 @@ function render(){
   if (S.tab === "edges") renderEdges();
   else if (S.tab === "ratings") renderRatings();
   else if (S.tab === "record") renderRecord();
+  else if (S.tab === "report") renderReport();
   else renderSlate();
   if (S.game) openGame(S.game, true);
 }
@@ -1118,7 +1163,7 @@ function renderEdges(){
           ${e.player ? `<span class="e-dir ${d}">${e.selection === "Yes" ? "TO SCORE" : e.selection.toUpperCase() + " " + e.point}</span>` : ""}</div>
         <div class="e-sub">${e.g.away} @ ${e.g.home} · <b>${am(e.price)}</b> DK${e.best ? ` <span class="bestp">· best ${am(e.best.price)} ${e.best.book}</span>` : ""}
           · ours ${pct(e.finalP)} vs market ${pct(e.mktP)}${e.lam != null ? ` · avg ${R(e.lam,2)}` : ""}</div>
-        <div class="bdgs">${e.gap ? '<span class="bdg bad">⚠ big gap — check news</span>' : ""}${e.oneSided ? '<span class="bdg warn">1-sided</span>' : ""}</div></div>
+        <div class="bdgs">${e.gap ? '<span class="bdg bad">⚠ big gap — check news</span>' : ""}${(e.flags || []).filter(f => f !== "big gap").map(f => `<span class="bdg ${SHAKY_H.has(f) ? "warn" : ""}">${f}</span>`).join("")}</div></div>
         <div class="e-num"><div class="e-ev" style="color:${evColor(e.ev)}">+${R(e.ev,1)}%</div><div class="e-pts">${R((e.finalP-e.mktP)*100,1) > 0 ? "+" : ""}${R((e.finalP-e.mktP)*100,1)} pts</div></div></div>`; }).join("")
     + (q ? `<div class="note" style="margin-top:10px">${q} bet${q === 1 ? "" : "s"} ignored as extreme — a model that says 92% against a real market is reporting a bad input, not an edge.</div>` : "");
   document.querySelectorAll(".erow").forEach(el => el.onclick = () => openGame(_edgeRows[+el.dataset.e].g.id));
@@ -1145,6 +1190,7 @@ function card(g){
   const chips = [...goalieChips(g).map(([c,t]) => [c === "bk" ? "d" : "w", t])];
   if (mo.gh.b2b || mo.ga.b2b) chips.push(["d", `Back-to-back: ${[mo.ga.b2b && g.away, mo.gh.b2b && g.home].filter(Boolean).join(", ")}`]);
   if (Math.abs(mo.pen.pHome - mo.pHome) >= 0.02) chips.push(["o", `penalties ${mo.pen.pHome > mo.pHome ? g.home : g.away} +${Math.round(Math.abs(mo.pen.pHome - mo.pHome)*100)}`]);
+  for (const t of [g.away, g.home]) { const m = missingRegulars(t); if (m.length) chips.push([m.length >= 2 ? "a" : "d", `${t} missing ${m.length} regular${m.length > 1 ? "s" : ""}`]); }
   if (g.edges.some(e => e.gap)) chips.push(["a", "⚠ model vs market gap"]);
   const fin = ["OFF","FINAL"].includes(g.state), liveNow = started(g) && !fin;
   return `<div class="card" data-id="${g.id}">
@@ -1265,7 +1311,7 @@ function openGame(id, keepScroll){
   const pr = g.props, edges = [...g.edges].sort((a,b) => b.ev - a.ev);
   const edgeTbl = list => list.length ? `<table><tr><th>Bet</th><th>DK</th><th>Ours</th><th>Market</th><th>EV</th></tr>${list.map(e => `<tr>
       <td>${esc(e.label)}${e.best ? `<div style="font-size:12.5px;color:var(--t3)">best ${am(e.best.price)} ${e.best.book}</div>` : ""}
-        ${e.quarantine ? ' <span class="bdg bad">extreme</span>' : ""}${e.gap ? ' <span class="bdg bad">⚠ gap</span>' : ""}${e.notDK ? ' <span class="bdg warn">not on DK</span>' : ""}</td>
+        ${e.quarantine ? ' <span class="bdg bad">extreme</span>' : ""}${e.probOut ? ' <span class="bdg bad">probably out</span>' : ""}${e.gap ? ' <span class="bdg bad">⚠ gap</span>' : ""}${e.notDK ? ' <span class="bdg warn">not on DK</span>' : ""}</td>
       <td>${am(e.price)}</td><td>${pct(e.finalP)}</td><td>${pct(e.mktP)}</td>
       <td style="color:${isPick(e) ? "var(--gr)" : e.ev < 0 ? "var(--t3)" : "var(--y)"};font-weight:${isPick(e) ? 700 : 400}">${e.ev > 0 ? "+" : ""}${R(e.ev,1)}%</td></tr>`).join("")}</table>` : "";
   const cs = cheatSheet(g, g.ms);
@@ -1295,7 +1341,8 @@ function openGame(id, keepScroll){
       <div>${S.usePen ? "✓" : "◦"} Penalties: ${g.away} ${pp(dA.goals)} and ${g.home} ${pp(dH.goals)} goals from tonight's expected power-play time ${S.usePen ? "" : "<i>(shown only — picks use the normal model)</i>"}</div></div>
       <h3 style="margin-top:12px">Not in the model — check yourself</h3><div class="note" style="opacity:.92">
       ${mo.gh.b2b || mo.ga.b2b ? `<div style="color:var(--y)">• Back-to-back: ${[mo.ga.b2b && g.away, mo.gh.b2b && g.home].filter(Boolean).join(" & ")} played last night (tired legs aren't modeled; the goalie switch is)</div>` : ""}
-      <div>• Injuries and healthy scratches</div><div>• Confirmed starting goalie (the pick above is a guess unless you set it)</div>
+      ${[g.away, g.home].map(t => { const m = missingRegulars(t); return m.length ? `<div style="color:var(--y)">• ${t} probably without: ${m.slice(0,6).map(x => esc(x.name)).join(", ")} (missed the last 2 games — their props are kept off the board)</div>` : ""; }).join("")}
+      <div>• Injuries and healthy scratches${(S.d.lineups || {})[g.home] ? " beyond the last-2-games check" : ""}</div><div>• Confirmed starting goalie (the pick above is a guess unless you set it)</div>
       <div>• Line changes and trades since last night's data build</div><div>• Hot or cold shooting luck</div></div></div>
     <div class="sec"><h3>Player props</h3>${!pr.pulled ? '<div class="note">No props pulled yet — tap ↓ Pull props.</div>'
       : `${pr.unmatched.size ? `<div class="warn" style="margin-bottom:8px"><b>${pr.unmatched.size} name(s) didn't match our stats:</b> ${[...pr.unmatched].slice(0,6).map(esc).join(", ")}</div>` : ""}
@@ -1434,8 +1481,8 @@ function brier(rows, f, y){ const xs = rows.filter(r => f(r) != null); return xs
 function helpingHtml(){
   const G = Object.values(S.gl.games || {}).filter(g => g.result);
   const pending = Object.values(S.gl.games || {}).filter(g => !g.result).length;
-  if (!G.length) return `<div class="note" style="margin:6px 0 14px">No finished games tracked yet. Every time you open the app before puck drop it saves each game's
-    predictions (free — no credits). Press <b>Settle finished games</b> after games end. ${pending ? `${pending} game${pending === 1 ? "" : "s"} waiting.` : ""}</div>`;
+  if (!G.length) return `<div class="note" style="margin:6px 0 14px">No finished games tracked yet. Predictions are saved automatically at about 3:30 and 6:30 PM ET
+    (and whenever you open the app before puck drop) and graded each morning — all free, no credits. ${pending ? `${pending} game${pending === 1 ? "" : "s"} waiting.` : ""}</div>`;
   const win = r => r.result.hs > r.result.as ? 1 : 0;
   const box = (title, rows, note) => {
     const valid = rows.filter(x => x[1]);
@@ -1458,6 +1505,16 @@ function helpingHtml(){
   const [lc, lt] = tierOf(lean.length), [tc2, tt2] = tierOf(tl.length);
   const leanRow = (lbl, n, hit, exp) => n ? `<div class="hrow"><span>${lbl} <span style="color:var(--t3);font-size:12.5px">${n} games</span></span>
       <b style="color:${upColor(hit - exp)}">${hit}/${n} · ${sgn((hit - exp)/n*100,1)} pts</b></div>` : `<div class="hrow"><span>${lbl}</span><b>—</b></div>`;
+  const flagBox = (() => {
+    const done = S.log.plays.filter(p => ["win","loss","push"].includes(p.result));
+    const sh = done.filter(p => (p.badges || []).some(b => SHAKY_H.has(b))), cl = done.filter(p => !(p.badges || []).some(b => SHAKY_H.has(b)));
+    const row = (l, xs) => { const w = xs.filter(p => p.result === "win").length, lo = xs.filter(p => p.result === "loss").length;
+      const u = xs.reduce((s,p) => s + (p.result === "win" ? dec(p.open_price)-1 : p.result === "loss" ? -1 : 0), 0);
+      return `<div class="hrow"><span>${l} <span style="color:var(--t3);font-size:12.5px">${xs.length} plays</span></span><b style="color:${upColor(xs.length ? u : null)}">${w}–${lo} · ${sgn(u)}u</b></div>`; };
+    const [tc, tt] = tierOf(Math.min(sh.length, cl.length));
+    return `<div class="hbox"><h5>Warning flags<span class="tier ${tc}">${tt}</span></h5>${row("No warning flags", cl)}${row("Flagged (backup goalie / missing regulars / low sample / back-to-back)", sh)}
+      <div class="note" style="font-size:13px;margin-top:6px">Tracking only — nothing is removed yet. On the NFL side, this exact split showed flagged plays losing badly, so they now sit off that board. If the same shows up here, we'll do the same.</div></div>`;
+  })();
   return `<div class="sechead">Is it helping? <span style="float:right;text-transform:none;letter-spacing:0">${G.length} finished · ${pending} waiting</span></div>
     <div class="help">
       ${box("Win chances — all games", [["Normal model", brier(G, r => r.m.pH, win)], ["Model + penalties", brier(G, r => r.p.pH, win)]],
@@ -1469,6 +1526,7 @@ function helpingHtml(){
       <div class="hbox"><h5>Matchup tiles<span class="tier ${tierOf(Math.max(lean.length, tl.length))[0]}">${tierOf(Math.max(lean.length, tl.length))[1]}</span></h5>
         ${leanRow("Side the tiles favored", lean.length, lHit, lExp)}${leanRow("Total the tiles leaned", tl.length, tHit, tExp)}
         <div class="note" style="font-size:13px;margin-top:6px">Wins vs what the market already expected. <b>+ pts</b> = the tiles found something the price didn't.</div></div>
+      ${flagBox}
     </div>`;
 }
 function renderRecord(){
@@ -1507,6 +1565,114 @@ function renderRecord(){
   $("bSettle").onclick = settleAll;
 }
 
+/* ---------- model report ---------- */
+/* Built from the saved game predictions (Record -> Is it helping? uses the same rows).
+   Calibration: when the model says 60%, does that side win about 60% of the time?
+   Scale: does it predict the right NUMBER of goals? (Measured separately from who wins.) */
+function renderReport(){
+  const G = Object.values(S.gl.games || {}).filter(g => g.result).sort((a,b) => String(a.start).localeCompare(String(b.start)));
+  if (!G.length) { $("main").innerHTML = `<div class="empty"><b>No finished games yet.</b><br><br>Predictions are saved automatically before puck drop and graded each morning.<br>The report fills in as games finish.</div>`; return; }
+  const [tc, tt] = tierOf(G.length);
+  const win = g => g.result.hs > g.result.as ? 1 : 0;
+  const srcs = [["Normal model", g => g.m && g.m.pH], ["Model + penalties", g => g.p && g.p.pH], ["DraftKings (no vig)", g => g.mk && g.mk.pH]];
+  // calibration on the favorite's side so buckets fill faster
+  const buckets = [[0.5,0.55],[0.55,0.6],[0.6,0.65],[0.65,0.7],[0.7,1.01]];
+  const calTbl = (rows, fn, y, lbl) => `<table><tr><th>${lbl}</th>${srcs.map(([l]) => `<th>${l}</th>`).join("")}</tr>
+    ${buckets.map(([lo,hi]) => `<tr><td>${Math.round(lo*100)}–${hi > 1 ? "100" : Math.round(hi*100)}%</td>${srcs.map(([, f]) => {
+      const xs = rows.filter(g => f(g) != null).map(g => { const p = f(g); return p >= 0.5 ? { p, y: y(g) } : { p: 1-p, y: 1-y(g) }; }).filter(x => x.p >= lo && x.p < hi);
+      if (!xs.length) return "<td>—</td>";
+      const pr = xs.reduce((s,x) => s + x.p, 0)/xs.length, ac = xs.reduce((s,x) => s + x.y, 0)/xs.length, off = (ac - pr)*100;
+      return `<td>${pct(ac)} <span style="color:var(--t3)">vs ${pct(pr)} · ${xs.length}</span> <span style="color:${Math.abs(off) <= 5 ? "var(--gr)" : "var(--y)"}">${off > 0 ? "+" : ""}${R(off,0)}</span></td>`; }).join("")}</tr>`).join("")}</table>`;
+  const tot = G.filter(g => g.mk && g.mk.tot != null && g.result.hs + g.result.as !== g.mk.tot);
+  const ov = g => g.result.hs + g.result.as > g.mk.tot ? 1 : 0;
+  const oSrcs = [["Normal model", g => g.m.pO], ["Model + penalties", g => g.p.pO], ["DraftKings (no vig)", g => g.mk.pO]];
+  // brier by month
+  const months = [...new Set(G.map(g => String(g.date).slice(0,7)))];
+  const brierM = months.map(m => { const xs = G.filter(g => String(g.date).startsWith(m));
+    return `<tr><td>${new Date(m + "-15T12:00:00Z").toLocaleDateString("en-US",{ month:"short", year:"numeric", timeZone:"UTC" })}</td>${srcs.map(([, f]) => { const b = brier(xs, f, win); return `<td>${b ? b.b.toFixed(4) + ` <span style="color:var(--t3)">${b.n}</span>` : "—"}</td>`; }).join("")}</tr>`; }).join("");
+  // scale: predicted vs actual goals
+  const avg = (xs, f) => { const v = xs.map(f).filter(x => x != null && isFinite(x)); return v.length ? v.reduce((a,b) => a + b, 0)/v.length : null; };
+  const scale = [["Normal model", g => g.m && g.m.lh != null ? g.m.lh + g.m.la : NaN, g => g.m.lh], ["Model + penalties", g => g.p && g.p.lh != null ? g.p.lh + g.p.la : NaN, g => g.p.lh]];
+  const actT = avg(G, g => g.result.hs + g.result.as), actH = avg(G, g => g.result.hs);
+  $("main").innerHTML = `<div class="rkpage"><div class="rkhead"><div style="flex:1"><h1 class="rkt">Model Report</h1>
+      <div class="rks">${G.length} finished games graded <span class="tier ${tc}">${tt}</span></div></div></div>
+    <div class="gbox"><div class="sechead" style="margin-top:0">Goals — is the scale right?</div>
+      <table><tr><th></th><th>Total goals / game</th><th>Home goals / game</th></tr>
+      ${scale.map(([l, t, h]) => { const gs = G.filter(g => isFinite(t(g))), pt = avg(gs, t), ph = avg(gs, h), at = avg(gs, g => g.result.hs + g.result.as), ah = avg(gs, g => g.result.hs);
+        return pt == null ? `<tr><td>${l}</td><td>—</td><td>—</td></tr>` : `<tr><td>${l}</td><td>${R(pt,2)} <span style="color:${Math.abs(pt-at) <= 0.15 ? "var(--gr)" : "var(--y)"}">(${sgn(pt-at)})</span></td><td>${R(ph,2)} <span style="color:var(--t3)">(${sgn(ph-ah)})</span></td></tr>`; }).join("")}
+      <tr><td><b>Actual</b></td><td><b>${R(actT,2)}</b></td><td><b>${R(actH,2)}</b></td></tr></table>
+      <div class="note" style="margin-top:6px">Predicted goals vs what happened, overtime and shootout winners included. Within ±0.15 a game is green. A steady gap in one direction means the model's goal scale is off — that's a fix to the numbers, separate from who wins.</div></div>
+    <div class="gbox"><div class="sechead" style="margin-top:0">Win chances — calibration</div>${calTbl(G, null, win, "Favorite's chance") .replace("<th>null</th>","")}
+      <div class="note" style="margin-top:6px">Each row: games where that source gave the favorite this chance. Shows how often the favorite actually won, vs the average chance given, then the gap in points. Within ±5 is green. Small rows bounce around a lot.</div></div>
+    ${tot.length ? `<div class="gbox"><div class="sechead" style="margin-top:0">Totals — calibration (at DraftKings' line)</div>${(() => { const keep = srcs; srcs.splice(0, 3, ...oSrcs); const h = calTbl(tot, null, ov, "Chance of the likelier side"); srcs.splice(0, 3, ...keep); return h; })()}</div>` : ""}
+    <div class="gbox"><div class="sechead" style="margin-top:0">Accuracy by month (Brier — lower is better, 0.25 = coin flip)</div>
+      <table><tr><th>Month</th>${srcs.map(([l]) => `<th>${l}</th>`).join("")}</tr>${brierM}</table></div>
+    <div class="note">Under 30 games: too few to judge. 30–99: early read. Don't change constants off this page until a pattern holds across months.</div></div>`;
+}
+
+/* ---------- bet maker (same rules as the NFL one) ---------- */
+S.bm = Object.assign({ lot:20, off:[], sgp:false }, store.get("nhl.bm", {}));
+const lerp = (a, b, t) => a + (b - a) * t;
+const amOf = d => d >= 2 ? Math.round((d - 1) * 100) : Math.round(-100 / (d - 1));
+const amBig = v => (v > 0 ? "+" : "") + v.toLocaleString();
+const oneIn = p => p <= 0 ? "—" : p >= 0.5 ? `${Math.round(p*100)}%` : `1 in ${(1/p) >= 100 ? Math.round(1/p).toLocaleString() : (1/p).toFixed(1)}`;
+function slotOf(g){
+  const h = +new Date(g.start).toLocaleString("en-US",{ hour:"numeric", hour12:false, timeZone:"America/New_York" });
+  const m = +new Date(g.start).toLocaleString("en-US",{ minute:"numeric", timeZone:"America/New_York" });
+  const t = h + m/60;
+  return t < 19.25 ? ["early","Before 7:15"] : t < 21 ? ["prime","7:15–9"] : ["late","9 PM+"];
+}
+function bmRules(){ const L = S.bm.lot/100; return { L, legs:Math.round(2 + 13*L), minEv:+lerp(Math.max(S.minev,3), 1, L).toFixed(1), maxPlus:Math.round(lerp(150, 300, L)), allowFlags: L >= 0.35 }; }
+function buildTicket(){
+  const ru = bmRules();
+  const pool = S.games.filter(g => !started(g) && S.bm.off.indexOf(slotOf(g)[0]) < 0).flatMap(g => [...g.edges, ...g.props.list].map(e => ({ ...e, g })))
+    .filter(e => e.ev >= ru.minEv && !e.quarantine && !e.notDK && !e.probOut && !e.gap && e.price <= ru.maxPlus && e.price >= -250 && (ru.allowFlags || !isShaky(e)));
+  const score = e => e.ev * Math.pow(e.finalP/0.5, 3*(1 - ru.L));
+  pool.sort((a,b) => score(b) - score(a));
+  const legs = [], used = new Set(), games = new Map();
+  for (const e of pool) {
+    if (legs.length >= ru.legs) break;
+    const key = e.player ? "p" + e.playerId : `g${e.g.id}|${e.market}`;
+    if (used.has(key)) continue;
+    if (!S.bm.sgp && games.has(e.g.id)) continue;
+    legs.push(e); used.add(key); games.set(e.g.id, (games.get(e.g.id) || 0) + 1);
+  }
+  const d = legs.reduce((a,e) => a * dec(e.price), 1), pM = legs.reduce((a,e) => a * e.finalP, 1), pF = legs.reduce((a,e) => a * e.mktP, 1);
+  return { ru, legs, pool:pool.length, dec:d, pM, pF, ev:(pM*d - 1)*100, sameGame:[...games.values()].some(n => n > 1) };
+}
+function bmTicketHtml(){
+  if (!S.games.some(g => g.event)) return `<div class="empty">No odds loaded for this date. Pull lines (and props) first.</div>`;
+  const t = buildTicket(), ru = t.ru, n = t.legs.length;
+  if (n < 2) return `<div class="empty"><b>Not enough qualifying legs.</b><br><br>${t.pool} pass the rules at this setting (EV ≥ +${ru.minEv}%, no bigger than +${ru.maxPlus}${ru.allowFlags ? "" : ", no warning flags"}, DraftKings prices, not started). Slide right or turn on more puck-drop windows.</div>`;
+  const tile = (l, v, sub, col) => `<div class="tile"><div class="tl">${l}</div><div class="tv" style="color:${col||"var(--t)"}">${v}</div><div class="ts">${sub}</div></div>`;
+  const est = t.sameGame ? " (estimate)" : "";
+  const warn = n >= 8 ? `<div class="bmwarn hot"><b>Lottery ticket.</b> ${n} small, uncertain edges multiply — and so do the model's mistakes. Expect this to miss almost every time.</div>`
+    : n >= 4 ? `<div class="bmwarn">Small edges multiply across ${n} legs, and so do the model's mistakes. Treat the EV as optimistic.</div>` : "";
+  return `<div class="bmsum">${tile("DK payout" + est, amBig(amOf(t.dec)), `$10 wins $${Math.round((t.dec-1)*10).toLocaleString()}`, "var(--g)")}
+      ${tile("Model's chance", oneIn(t.pM), `${(t.pM*100).toFixed(t.pM < 0.01 ? 2 : 1)}%`)}${tile("Market's chance", oneIn(t.pF), "no-vig fair odds")}
+      ${tile("EV", `${t.ev > 0 ? "+" : ""}${R(t.ev,1)}%`, "per dollar, if the edges are right", t.ev > 0 ? "var(--gr)" : "var(--r)")}</div>${warn}
+    ${t.sameGame ? `<div class="bmwarn">Same-game legs: DraftKings reprices these, so the real payout will differ — usually lower.</div>` : ""}
+    ${n < ru.legs ? `<div class="note" style="margin-bottom:8px;color:var(--y)">Only ${n} of ${ru.legs} legs qualify${S.bm.sgp ? "" : " with one leg per game"}.</div>` : ""}
+    ${t.legs.map(e => `<div class="bmleg"><div class="n">${esc(e.label)}<small>${e.g.away} @ ${e.g.home}</small></div><div class="pr">${am(e.price)}</div>
+      <div class="s">${slotOf(e.g)[1]} · ours ${pct(e.finalP)} vs market ${pct(e.mktP)} · <span style="color:${evColor(e.ev)}">+${R(e.ev,1)}% EV</span>${(e.flags||[]).length ? " · " + e.flags.join(", ") : ""}</div></div>`).join("")}
+    <div class="note" style="margin-top:10px">Built from ${t.pool} qualifying edges: EV ≥ +${ru.minEv}%, priced −250 to +${ru.maxPlus}, ${ru.allowFlags ? "warning flags allowed" : "no warning flags"},
+      never a big model-vs-market gap or a probably-out player, one leg per player${S.bm.sgp ? "" : " and per game"}.</div>`;
+}
+function openBetMaker(){
+  const slots = new Map(); for (const g of S.games) if (!started(g)) { const [k,l] = slotOf(g); slots.set(k, l); }
+  showModal(`<h2>🎟 Bet maker</h2><p style="margin-bottom:14px">Builds a parlay from the board at DraftKings prices. Slide right for more legs and a bigger, longer-shot payout.</p>
+    <div class="bmc"><div class="bmrow"><span class="lb">Risk</span><div class="bmsl"><small>Safer</small><input type="range" id="bmLot" min="0" max="100" step="5" value="${S.bm.lot}"><small>Lottery ticket</small></div><span class="bmlegs" id="bmLegs"></span></div>
+      <div class="bmrow"><span class="lb">Puck drop</span><div class="fchips" id="bmSlots">${[...slots].map(([k,l]) => `<span class="fchip ${S.bm.off.indexOf(k) < 0 ? "on" : ""}" data-slot="${k}">${l}</span>`).join("") || '<span class="note">No games left tonight.</span>'}</div></div>
+      <div class="bmrow"><span class="lb">Same game</span><label class="tgl"><input type="checkbox" id="bmSgp" ${S.bm.sgp ? "checked" : ""}><i></i><span>Allow more than one leg from a game<br><span style="color:var(--t3);font-size:13px">DK reprices these, so the payout becomes an estimate</span></span></label></div></div>
+    <div id="bmTicket"></div><div style="margin-top:14px"><button class="btn" onclick="closeModal()">Close</button></div>`);
+  const draw = () => { store.set("nhl.bm", S.bm); $("bmTicket").innerHTML = bmTicketHtml(); $("bmLegs").textContent = bmRules().legs + " legs"; };
+  $("bmLot").oninput = e => { S.bm.lot = +e.target.value; draw(); };
+  $("bmSgp").onchange = e => { S.bm.sgp = e.target.checked; draw(); };
+  $("bmSlots").onclick = ev => { const el = ev.target.closest("[data-slot]"); if (!el) return; const k = el.dataset.slot, i = S.bm.off.indexOf(k);
+    if (i >= 0) S.bm.off.splice(i, 1); else S.bm.off.push(k); el.classList.toggle("on"); draw(); };
+  draw();
+}
+
 /* ---------- guide ---------- */
 function showGuide(){
   showModal(`<h2>How this works</h2>
@@ -1536,6 +1702,23 @@ function showGuide(){
   <h4>Record</h4>
   <p>Every edge is logged when you pull odds. Later pulls before puck drop update its <b>close</b>. Press <b>Settle finished games</b> to grade plays
      and score the predictions. Units are 1u flat at the logged DraftKings price.</p>
+  <h4>Automatic predictions</h4>
+  <p>A GitHub Action runs this page's own model at about 3:30 and 6:30 PM ET and saves every game's predictions — normal model,
+     model + penalties, DraftKings and the tile leans. Each morning it grades finished games and logged plays. Free: it only reads
+     cached odds. You never need to open the app for the Record and Model Report to fill in.</p>
+  <h4>Lineup check</h4>
+  <p>The NHL's free data has no injury report. A regular (10+ games, 12+ minutes a night) who didn't dress in either of his team's last
+     two games is treated as <b>probably out</b>: his props stay off the board and his team gets a "missing regulars" chip.</p>
+  <h4>Warning flags</h4>
+  <p><code>backup goalie</code>, <code>missing regulars</code>, <code>low sample</code> (player under 20 games) and <code>back-to-back</code> are logged with every play.
+     Tracking only for now — Record → Is it helping? compares flagged vs clean plays. On the NFL side this same split showed flagged plays
+     losing badly, so they were moved off that board.</p>
+  <h4>Model Report</h4>
+  <p>Is the goal scale right, and when the model says 60%, does it happen about 60% of the time? Compared against model + penalties and
+     DraftKings, month by month.</p>
+  <h4>Bet maker</h4>
+  <p>Same as the NFL one: 2 legs of only the strongest edges up to 15 that dip into smaller ones. Never a probably-out player or a big
+     model-vs-market gap.</p>
   <h4>Credits</h4>
   <p>Only ↓ Pull lines (about 3) and ↓ Pull props (about 3 per game) spend them. Everything else — loading, the nightly build, settling — is free.</p>
   <div style="margin-top:14px"><button class="btn" onclick="closeModal()">Close</button></div>`);
@@ -1549,7 +1732,7 @@ function shiftDate(n){ const d = new Date(S.date + "T12:00:00Z"); d.setUTCDate(d
 if (typeof document !== "undefined") {
   $("dPrev").onclick = () => shiftDate(-1); $("dNext").onclick = () => shiftDate(1);
   $("bLines").onclick = () => confirmPull("lines"); $("bProps").onclick = () => confirmPull("props");
-  $("bGuide").onclick = showGuide; $("bRefresh").onclick = load;
+  $("bGuide").onclick = showGuide; $("bRefresh").onclick = load; $("bBet").onclick = openBetMaker;
   $("minev").oninput = e => { S.minev = +e.target.value; compute(); render(); };
   $("usePen").onchange = e => { S.usePen = e.target.checked; store.set("nhl.usepen", S.usePen); compute(); render(); };
   $("detail").onclick = e => { if (e.target.id === "detail") closeDetail(); };

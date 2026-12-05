@@ -1,0 +1,21 @@
+name: Save predictions
+
+# Saves every game's predictions before puck drop so Record -> Is it helping? and the
+# Model Report fill in without opening the app. Reads cached odds only: no credits.
+on:
+  schedule:
+    - cron: "31 20 * * *"   # ~3:31 PM ET (4:31 PM during daylight time)
+    - cron: "31 23 * * *"   # ~6:31 PM ET, covers late West Coast games
+  workflow_dispatch: {}
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Save tonight's predictions
+        run: node scripts/predict.mjs save

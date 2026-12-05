@@ -206,7 +206,20 @@ def build_starters() -> dict:
         time.sleep(0.1)
 
     out = {}
+    lineups = {}
     for t, games in team_games.items():
+        # who dressed in each of the team's last 3 games (for the "probably out" check)
+        lu = []
+        for gid, gdate in games[-3:]:
+            b = box.get(gid)
+            if not b:
+                continue
+            side = "homeTeam" if canon(b.get("homeTeam", {}).get("abbrev")) == t else "awayTeam"
+            pb = b.get("playerByGameStats", {}).get(side, {})
+            ids = [str(p.get("playerId")) for k in ("forwards", "defense") for p in pb.get(k, []) if p.get("playerId")]
+            if ids:
+                lu.append({"date": gdate, "ids": ids})
+        lineups[t] = lu
         starts = []
         for gid, gdate in games:
             b = box.get(gid)
@@ -225,7 +238,7 @@ def build_starters() -> dict:
         out[t] = starts
     if len(out) < 30:
         warnings.append(f"starters: only {len(out)} teams")
-    return out
+    return out, lineups
 
 
 # ---------------------------------------------------------------- ratings
@@ -374,7 +387,7 @@ def main() -> int:
     teams = build_teams(season)
     goalies = build_goalies(season)
     skaters, pos_means = build_skaters(season)
-    starters = build_starters()
+    starters, lineups = build_starters()
     ratings = build_ratings(season, teams)
     meta = {
         "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -390,6 +403,7 @@ def main() -> int:
     write("skaters.json", skaters)
     write("starters.json", starters)
     write("ratings.json", ratings)
+    write("lineups.json", lineups)
     write("meta.json", meta)
     print(json.dumps(meta, indent=2))
     return 0
