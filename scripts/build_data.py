@@ -380,6 +380,47 @@ def league_of(rates: dict) -> dict:
     return {"es": avg("es_off"), "pp": avg("pp"), "pp_min": avg("drawn"), "es_min": avg("es_min")}
 
 
+# ---------------------------------------------------------------- names
+def fix_names(skaters: dict, goalies: dict) -> dict:
+    """MoneyPuck drops accented letters (Välimäki -> 'Vlimki', Stützle -> 'Sttzle').
+    The NHL's own rosters keep them, and both sources use the same NHL player IDs,
+    so names are replaced by ID. Also catches trades: the roster team wins.
+    Fail-soft: a roster that won't load leaves MoneyPuck's name in place."""
+    roster: dict[str, tuple[str, str]] = {}
+    fails = []
+    for t in TEAMS:
+        try:
+            r = get_json(f"{NHL}/roster/{t}/current")
+        except RuntimeError:
+            fails.append(t)
+            continue
+        for grp in ("forwards", "defensemen", "goalies"):
+            for p in r.get(grp, []):
+                first = (p.get("firstName") or {}).get("default", "")
+                last = (p.get("lastName") or {}).get("default", "")
+                if p.get("id") and (first or last):
+                    roster[str(p["id"])] = (f"{first} {last}".strip(), t)
+        time.sleep(0.1)
+    if fails:
+        warnings.append(f"NHL rosters unavailable for {', '.join(fails)}: their names may be missing accents")
+    renamed, moved = [], []
+    for book in (skaters, goalies):
+        for pid, rec in book.items():
+            hit = roster.get(str(pid))
+            if not hit:
+                continue
+            name, team = hit
+            if name and name != rec["name"]:
+                renamed.append(f"{rec['name']} -> {name}")
+                rec["name"] = name
+            if team != rec.get("team"):
+                moved.append(f"{name} {rec.get('team')}->{team}")
+                rec["team"] = team
+    if moved:
+        warnings.append(f"team changed per NHL roster (trades/waivers): {', '.join(moved[:8])}")
+    return {"rostered": len(roster), "renamed": len(renamed), "renamed_sample": renamed[:12], "moved": moved[:20]}
+
+
 def write(name: str, obj) -> None:
     path = os.path.join(OUT_DIR, name)
     tmp = path + ".tmp"
@@ -396,6 +437,7 @@ def main() -> int:
     goalies = build_goalies(season)
     skaters, pos_means = build_skaters(season)
     starters, lineups = build_starters()
+    names = fix_names(skaters, goalies)
     ratings = build_ratings(season, teams)
     meta = {
         "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -403,6 +445,7 @@ def main() -> int:
         "counts": {"teams": len(teams), "goalies": len(goalies),
                    "skaters": len(skaters), "starter_teams": len(starters)},
         "pos_means": pos_means,
+        "names": names,
         "warnings": warnings[:50],
         "credit": "Shot and expected-goals data from MoneyPuck.com",
     }

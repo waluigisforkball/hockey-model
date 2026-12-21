@@ -528,7 +528,7 @@ const norm = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerC
 const NAME_TO_ABBR = (() => {
   const m = {};
   for (const [a,[n]] of Object.entries(TEAMS)) { m[norm(n)] = a; m[norm(n).split(" ").pop()] = a; }
-  m[norm("Utah Hockey Club")] = "UTA"; m["club"] = "UTA"; m[norm("St. Louis Blues")] = "STL";
+  m[norm("Utah Hockey Club")] = "UTA"; m["club"] = "UTA"; m[norm("Utah HC")] = "UTA"; m["hc"] = "UTA"; m[norm("St. Louis Blues")] = "STL";
   return m;
 })();
 const abbrOf = name => NAME_TO_ABBR[norm(name)] || NAME_TO_ABBR[norm(name).split(" ").pop()] || null;
